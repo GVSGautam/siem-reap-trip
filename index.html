@@ -574,6 +574,30 @@ function dayMap(stops){
       font-size="11">🏠</text></g>`:'';
 
   const xy=pts.map(st=>[px(st.p.lng),py(st.p.lat)]);
+
+  // A soft halo behind each GROUP, so the eye reads three places rather than
+  // seven dots. Grouped by how far apart consecutive stops are, not by the
+  // area field — on a day spent entirely inside Angkor every stop shares one
+  // area, and grouping by that drew a single circle swallowing the frame.
+  // This is the same rule the Jaipur screen uses: a gap under ~12 minutes of
+  // travel is the same stop in the mind, whatever it is called.
+  const TINT=['#C08A5A','#7D9A86','#8A90AD','#6E9BB5'];
+  const groups=[]; let g=null;
+  pts.forEach((st,i)=>{
+    const prev=i?pts[i-1]:null;
+    const apart=prev?travel(prev.p,st.p):999;
+    if(!g||apart>12){g=[];groups.push(g);}
+    g.push(xy[i]);
+  });
+  const halos=groups.map((ps,gi)=>{
+    const cx=ps.reduce((a,p)=>a+p[0],0)/ps.length;
+    const cy=ps.reduce((a,p)=>a+p[1],0)/ps.length;
+    const spread=Math.max(...ps.map(p=>Math.hypot(p[0]-cx,p[1]-cy)));
+    // capped: a halo is a hint that these belong together, not a region
+    const r=Math.min(spread+15, 62);
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" `
+         + `fill="${TINT[gi%4]}" opacity="0.14"/>`;
+  }).join('');
   let tight=false;
   for(let i=0;i<xy.length&&!tight;i++)
     for(let j=i+1;j<xy.length;j++)
@@ -615,7 +639,7 @@ function dayMap(stops){
     ${land}
     <path d="${route}" fill="none" stroke="#9A3412" stroke-width="2.1"
       stroke-dasharray="5 5" stroke-linejoin="round" opacity=".9"/>
-    ${homePin}${dots}
+    ${halos}${homePin}${dots}
     <text x="13" y="22" font-size="12.5" font-weight="700" fill="#7F2A0F"
       style="paint-order:stroke;stroke:#fff;stroke-width:3.5px">${areas.join(' · ')}</text>
     ${inset}
