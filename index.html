@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siem Reap — a trip planned around what you'd book first</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Pick the experiences you'd book first. The page builds the days around those fixed points and shows why each stop is there.">
+<meta property="og:title" content="Siem Reap — a trip planned around what you'd book first">
+<meta property="og:description" content="Pick what you'd book first; it builds the days around those. 59 places with real opening hours, crowd timings and what the Angkor pass does not cover.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+<style>
+  :root{
+    --bg:#F6F4EF; --ink:#141311; --muted:#6B6558; --line:#E2DDD2;
+    --accent:#9A3412; --accent-soft:#F3E5DE; --card:#FFFFFF;
+    --anchor:#1D4ED8; --anchor-soft:#E4ECFD; --meal:#166534; --meal-soft:#E3F0E8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
+    padding:28px 20px 80px}
+  .wrap{max-width:1240px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 24px;font-size:14px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:18px 20px;margin-bottom:16px}
+  .step h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--muted);margin:0 0 14px;font-weight:600}
+  .step h2 b{color:var(--accent)}
+  .step h2 .hint{text-transform:none;letter-spacing:0;font-weight:400;color:#9C9484}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:5px}
+  input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;color:var(--ink)}
+  .row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-end}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;
+    padding:7px 14px;font-size:13.5px;cursor:pointer;user-select:none;transition:.12s}
+  .chip:hover{border-color:#C9C2B4}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* --- picture cards for choosing must-haves --- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:11px}
+  .pc{border:1.5px solid var(--line);border-radius:11px;overflow:hidden;
+    background:#fff;cursor:pointer;transition:.13s;position:relative}
+  .pc:hover{border-color:#C0B8A8;transform:translateY(-1px)}
+  .pc.on{border-color:var(--accent);box-shadow:0 0 0 2.5px var(--accent-soft)}
+  .pc .ph{height:94px;background:#EDE9E0 center/cover no-repeat;position:relative}
+  .pc .ph.none{display:flex;align-items:center;justify-content:center;
+    color:#B3AB9C;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+  .pc .bd{padding:9px 10px 11px}
+  .pc .t{font-weight:600;font-size:13.2px;line-height:1.3}
+  .pc .w{font-size:11.6px;color:var(--muted);margin-top:4px;line-height:1.42;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .pc .pz{position:absolute;top:7px;right:7px;background:rgba(20,19,17,.78);
+    color:#fff;font-size:10.5px;padding:2.5px 7px;border-radius:5px;font-weight:600}
+  .pc .tick{display:none}
+  .pc.on .tick{position:absolute;top:7px;left:7px;background:var(--accent);
+    color:#fff;width:21px;height:21px;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  .areahead{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;
+    color:var(--muted);margin:18px 0 8px;font-weight:600}
+  .areahead:first-child{margin-top:0}
+
+  button.go{background:var(--accent);color:#fff;border:0;border-radius:9px;
+    padding:12px 26px;font:600 15px/1 inherit;cursor:pointer}
+  button.go:hover{background:#7F2A0F}
+  .ghost{background:#fff;border:1px solid var(--line);color:var(--ink);
+    border-radius:8px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
+  .ghost.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  /* --- itinerary --- */
+  .cols{display:grid;grid-template-columns:1fr;gap:16px}
+  .cols.cmp{grid-template-columns:1fr 1fr}
+  @media(max-width:980px){.cols.cmp{grid-template-columns:1fr}}
+  .day{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:16px 18px;margin-bottom:14px}
+  .day h3{margin:0 0 2px;font-size:16.5px}
+  .dmeta{color:var(--muted);font-size:12.5px;margin-bottom:14px}
+  .map{width:100%;height:auto;display:block;border:1px solid var(--line);
+    border-radius:10px;margin:0 0 16px;background:#D9E8F0}
+  .band{font-size:10.8px;text-transform:uppercase;letter-spacing:.09em;
+    color:#A39B8C;font-weight:700;margin:15px 0 7px;padding-bottom:4px;
+    border-bottom:1px solid #F0ECE3}
+  .band:first-of-type{margin-top:0}
+  .st{display:grid;grid-template-columns:62px 1fr 104px;gap:13px;padding:11px 0;
+    align-items:start}
+  .st+.st{border-top:1px solid #F3EFE7}
+  .tip{margin-top:6px;padding:7px 9px 7px 24px;background:#FBF6E9;
+    border-left:2px solid #C9A227;border-radius:3px;font-size:12.5px;
+    line-height:1.45;color:#5A5243;position:relative}
+  .tip:before{content:'!';position:absolute;left:9px;top:7px;font-weight:700;
+    color:#C9A227}
+  .pinno{display:inline-flex;align-items:center;justify-content:center;
+    width:18px;height:18px;border-radius:50%;background:#EDE9E0;color:#6B6558;
+    font-size:10.5px;font-weight:700;margin-right:7px;vertical-align:1px}
+  .st.home .nm{font-size:13.5px;color:#4A4336}
+  .thumb.hm{display:flex;align-items:center;justify-content:center;
+    background:#EFEBE2;font-size:24px}
+  /* time, duration and price each get their own element on the right, so the
+     eye can scan one column for "when" instead of parsing a sentence */
+  .meta{display:flex;flex-direction:column;gap:5px;align-items:flex-end;text-align:right}
+  .mt{font-size:14.5px;font-weight:700;color:var(--ink);letter-spacing:-.01em;white-space:nowrap}
+  .mt.fx{color:#92400E}
+  .mt small{display:block;font-size:9.6px;font-weight:700;letter-spacing:.07em;
+    text-transform:uppercase;color:#A39B8C;margin-bottom:1px}
+  .mt.fx small{color:#B4833A}
+  .md{font-size:11.3px;background:#F1EDE4;color:#5E574A;padding:3px 8px;
+    border-radius:5px;white-space:nowrap}
+  .mc{font-size:11.3px;padding:3px 8px;border-radius:5px;font-weight:600;white-space:nowrap}
+  .mc.paid{background:var(--accent-soft);color:var(--accent)}
+  .mc.free{background:#E7EFE8;color:#3F6B49}
+  @media(max-width:620px){
+    .st{grid-template-columns:52px 1fr}
+    .meta{grid-column:1/-1;flex-direction:row;align-items:center;
+      justify-content:flex-start;text-align:left;padding-left:65px}
+    .mt small{display:inline;margin:0 4px 0 0}
+  }
+  .st .thumb{width:62px;height:62px;border-radius:8px;background:#EDE9E0 center/cover;}
+  .st .nm{font-weight:600;font-size:14.5px}
+  .st .ds{font-size:12.6px;color:#554F44;margin-top:5px}
+  .st .tip{font-size:12.4px;color:#5B4A2E;background:#FDF8EC;border-left:2.5px solid #D9B96A;padding:5px 9px;border-radius:0 6px 6px 0;margin-top:5px}
+  .st .why{font-size:12.3px;color:var(--muted);margin-top:4px;font-style:italic}
+  .tag{font-size:10.2px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+    padding:2px 7px;border-radius:5px;margin-left:7px;vertical-align:1.5px}
+  .t-anchor{background:var(--anchor-soft);color:var(--anchor)}
+  .t-fixed{background:#FDF0D5;color:#92400E}
+  .t-meal{background:var(--meal-soft);color:var(--meal)}
+  .t-free{background:#EFEDE7;color:#7A7266}
+  .hop{font-size:11.8px;color:#9C9484;padding:5px 0 5px 74px;display:flex;gap:6px;align-items:center}
+  .hop b{color:#6B6558;font-weight:600}
+  .warn{background:#FEF3F2;border:1px solid #FBD5D1;color:#912018;
+    border-radius:9px;padding:11px 14px;font-size:13px;margin-bottom:14px}
+  .ok{background:var(--accent-soft);border:1px solid #E7D2C8;color:#7F2A0F;
+    border-radius:9px;padding:11px 14px;font-size:13px;margin-bottom:14px}
+  .panel-h{font-size:12px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--muted);font-weight:700;margin:0 0 9px}
+  .mine .nm{font-weight:500}
+  .mine .st{grid-template-columns:96px 1fr}
+  .mine .tm{font-size:12.3px;color:var(--muted)}
+  .legend{font-size:12px;color:var(--muted);margin-top:18px}
+  .legend span{margin-right:16px}
+  a.src{color:#A9A091;font-size:11px;text-decoration:none}
+  a.src:hover{text-decoration:underline}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>Siem Reap — anchor-first itinerary</h1>
+<p class="sub">Choose what you'd book first. The days are built around those, not the other way round.</p>
+
+<div class="step">
+  <h2><b>1.</b> When are you going?</h2>
+  <div class="row">
+    <div><label>Arrival date</label><input type="date" id="start" value="2026-12-21"></div>
+    <div><label>Nights</label><input type="number" id="nights" value="3" min="1" max="7" style="width:76px"></div>
+    <div><label>Where are you staying? <span style="color:#A39B8C">optional</span></label>
+      <select id="hotel"></select></div>
+    <div><label>Pace — change it any time, the plan redraws</label>
+      <select id="pace">
+        <option value="relaxed">Relaxed — 4 stops, long and unhurried</option>
+        <option value="balanced" selected>Balanced — 5 stops, room to breathe</option>
+        <option value="packed">Packed — 7 stops, like your own sheet</option>
+      </select></div>
+  </div>
+</div>
+
+<div class="step">
+  <h2><b>2.</b> What kind of trip? <span class="hint">pick any</span></h2>
+  <div class="chips" id="themes"></div>
+</div>
+
+<div class="step">
+  <h2><b>3.</b> Must-haves <span class="hint">— the things you'd book before anything else</span></h2>
+  <div id="exps"></div>
+</div>
+
+<div class="step" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+  <button class="go" id="build">Build my itinerary</button>
+  <button class="ghost" id="cmp">Show my sheet alongside</button>
+  <span id="count" style="font-size:12.5px;color:var(--muted)"></span>
+</div>
+
+<div id="out"></div>
+
+<p class="legend">
+  <span><b style="color:var(--anchor)">ANCHOR</b> you chose it</span>
+  <span><b style="color:#92400E">FIXED</b> real show time — the day bends to it</span>
+  <span><b style="color:var(--meal)">MEAL</b></span>
+  <span style="color:#A9A091">photos &amp; descriptions: Wikipedia (CC)</span>
+</p>
+
+<script>
+const ENRICH = {"tour-sunrise-half": {"title": "Grand Hotel d'Angkor", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Grand_Hotel_dAngkor_SiemReap.jpg/330px-Grand_Hotel_dAngkor_SiemReap.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Raffles Grand Hotel d'Angkor is a historic hotel located in Siem Reap, Cambodia. First opened in 1932, it was established by French town planner Ernest Hébrard to accommodate the early explorers and tourists visiting the world heritage site Angkor Wat.", "url": "https://en.wikipedia.org/wiki/Grand_Hotel_d'Angkor"}, "tour-sunrise-tickets": {"title": "List of airline codes", "photo": null, "desc": "This is a list of all airline codes. The table lists the IATA airline designators, the ICAO airline designators and the airline call signs.", "url": "https://en.wikipedia.org/wiki/List_of_airline_codes"}, "tour-small-circuit": {"title": "Singapore", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Flag_of_Singapore.svg/330px-Flag_of_Singapore.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Singapore, officially the Republic of Singapore, is an island country and city-state in Southeast Asia. Its territory comprises a main island, over 60 satellite islands and islets, and one outlying islet.", "url": "https://en.wikipedia.org/wiki/Singapore"}, "tour-grand-circuit": {"title": "2026 Formula One World Championship", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/FIA_F1_Austria_2026_Nr._12_Antonelli_%281%29.jpg/330px-FIA_F1_Austria_2026_Nr._12_Antonelli_%281%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The 2026 FIA Formula One World Championship is a motor racing championship for Formula One cars and the 77th running of the Formula One World Championship. It is recognised by the Fédération Internationale de l'Automobile (FIA), the governing body of international motorsport, as the highest class of competition for open-wheel racing cars.", "url": "https://en.wikipedia.org/wiki/2026_Formula_One_World_Championship"}, "tour-banteay-kulen": {"title": "Tourism in Cambodia", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Angkor_Wat_Tourists.jpg/330px-Angkor_Wat_Tourists.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The tourism industry in Cambodia is one of the most important sectors in the country's economy. In 2013, tourism arrivals increased by 17.5 percent year on year, with business travelers increasing 47 percent.", "url": "https://en.wikipedia.org/wiki/Tourism_in_Cambodia"}, "tour-balloon": {"title": "Aerophile", "photo": "https://upload.wikimedia.org/wikipedia/en/b/b9/Aerophile_logo.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "desc": "Aerophile SAS is a French company specialized in building, selling and operating tethered helium balloons. Founded in 1993, it operates the tethered gas balloons as tourist attractions around the world.", "url": "https://en.wikipedia.org/wiki/Aerophile"}, "tour-quad-sunset": {"title": "The Amazing Race Australia 1", "photo": "https://upload.wikimedia.org/wikipedia/en/9/99/The_Amazing_Race_Australia_logo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "desc": "The Amazing Race Australia 1 is the first season of The Amazing Race Australia, an Australian reality competition show based on the American series The Amazing Race. Hosted by Grant Bowler, it featured eleven teams of two, each with a pre-existing relationship, in a race around the world to win the grand prize of A$250,000.", "url": "https://en.wikipedia.org/wiki/The_Amazing_Race_Australia_1"}, "tour-countryside-bike": {"title": "Brompton World Championship", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/BWC_2013_hr_365.jpg/330px-BWC_2013_hr_365.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The Brompton World Championship is a promotional cycling event for Brompton Bicycle Ltd that has been held in various formats and venues since 2008.", "url": "https://en.wikipedia.org/wiki/Brompton_World_Championship"}, "tour-cooking": {"title": "Phra Khanong district", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Phrakhanongwatmahabut.jpg/330px-Phrakhanongwatmahabut.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Phra Khanong is one of the 50 districts (Khet) of Bangkok, Thailand. Its neighbours, clockwise from north, are Suan Luang, Prawet, and Bang Na districts of Bangkok, Phra Pradaeng district of Samut Prakan province, Khlong Toei and Watthana of Bangkok.", "url": "https://en.wikipedia.org/wiki/Phra_Khanong_district"}, "tour-street-food": {"title": "Shaved ice", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Shavedice.jpg/330px-Shavedice.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Shaved ice is a large family of ice-based desserts made of fine shavings of ice and sweet condiments or flavored syrups. Usually, the syrup is added after the ice has been frozen and shaved—typically at the point of sale; however, flavoring can also be added before freezing.", "url": "https://en.wikipedia.org/wiki/Shaved_ice"}, "angkor-wat": {"title": "Angkor Wat", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/ACM-Vishnu-Angkor_Wat_style-03694.jpg/500px-ACM-Vishnu-Angkor_Wat_style-03694.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "desc": "Angkor Wat is a Theravada Buddhist temple complex, originally built as a Vaishnava Hindu temple, in Siem Reap, Cambodia. It is the largest religious complex in the world.", "url": "https://en.wikipedia.org/wiki/Angkor_Wat", "photo_src": "commons"}, "bayon": {"title": "Bayon", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Bayon%2C_Angkor_Thom%2C_Camboya%2C_2013-08-17%2C_DD_37.JPG/330px-Bayon%2C_Angkor_Thom%2C_Camboya%2C_2013-08-17%2C_DD_37.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The Bayon is a richly decorated Theravada Buddhist temple of the Khmer Empire located at Angkor in Cambodia. Built in the late 12th or early 13th century as the state temple of King Jayavarman VII, it stands at the centre of Jayavarman's capital city, Angkor Thom.", "url": "https://en.wikipedia.org/wiki/Bayon"}, "ta-prohm": {"title": "Ta Prohm", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Ta_Prohm_%28III%29.jpg/330px-Ta_Prohm_%28III%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Ta Prohm is the modern name of a temple near the city of Siem Reap, Cambodia, approximately one kilometre east of Angkor Thom and on the southern edge of the East Baray. It was built in the Bayon style largely in the late 12th century and early 13th century and was originally called Rajavihara.", "url": "https://en.wikipedia.org/wiki/Ta_Prohm"}, "angkor-thom": {"title": "Khmer Empire", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Angkor_ruins_in_Cambodia_%28IA_angkorruinsincam00jean%29.pdf/page1-500px-Angkor_ruins_in_Cambodia_%28IA_angkorruinsincam00jean%29.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "desc": "The Khmer Empire, also known as the Angkorian Empire, was an empire in mainland Southeast Asia, centred on hydraulic cities in what is now northern Cambodia. Known as Kambuja by its inhabitants, it grew out of the former civilisation of Chenla and lasted from 802 to 1431 CE.", "url": "https://en.wikipedia.org/wiki/Khmer_Empire", "photo_src": "commons"}, "phnom-bakheng": {"title": "Grand Hotel d'Angkor", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Grand_Hotel_dAngkor_SiemReap.jpg/330px-Grand_Hotel_dAngkor_SiemReap.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Raffles Grand Hotel d'Angkor is a historic hotel located in Siem Reap, Cambodia. First opened in 1932, it was established by French town planner Ernest Hébrard to accommodate the early explorers and tourists visiting the world heritage site Angkor Wat.", "url": "https://en.wikipedia.org/wiki/Grand_Hotel_d'Angkor"}, "preah-khan": {"title": "Preah Khan Reach Svay Rieng FC", "photo": "https://upload.wikimedia.org/wikipedia/en/a/ab/Svay_Rieng_FC_logo.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled", "desc": "Preah Khan Reach Svay Rieng Football Club, also known as PKR Svay Rieng, is a professional football club based in Krong Svay Rieng, Svay Rieng province, Cambodia, that plays in the Cambodian Premier League.", "url": "https://en.wikipedia.org/wiki/Preah_Khan_Reach_Svay_Rieng_FC"}, "neak-pean": {"title": "Neak Pean", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Neakpeancentralpond2014.jpg/330px-Neakpeancentralpond2014.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Neak Pean at Angkor, Cambodia is an artificial island with a Mahayana Buddhist temple on a circular island in Jayatataka Baray, which was associated with Preah Khan temple, built during the reign of King Jayavarman VII. It is the \"Mebon\" of the Preah Khan baray.", "url": "https://en.wikipedia.org/wiki/Neak_Pean"}, "ta-som": {"title": "Ta Som", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Gopura_du_temple_Ta_Som_%28Angkor%29_%286973281033%29.jpg/330px-Gopura_du_temple_Ta_Som_%28Angkor%29_%286973281033%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Ta Som is a Buddhist temple at Angkor, Cambodia, built at the end of the 12th century for King Jayavarman VII. It is located north east of Angkor Thom and just east of Neak Pean.", "url": "https://en.wikipedia.org/wiki/Ta_Som"}, "east-mebon": {"title": "Neak Pean", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Neakpeancentralpond2014.jpg/330px-Neakpeancentralpond2014.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Neak Pean at Angkor, Cambodia is an artificial island with a Mahayana Buddhist temple on a circular island in Jayatataka Baray, which was associated with Preah Khan temple, built during the reign of King Jayavarman VII. It is the \"Mebon\" of the Preah Khan baray.", "url": "https://en.wikipedia.org/wiki/Neak_Pean"}, "ta-nei": {"title": "Royal Netherlands East Indies Army Air Force", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/ML-KNIL_Wapenschild_Shield_Coat_of_Arms_1945_Roger_Veringmeier.jpg/330px-ML-KNIL_Wapenschild_Shield_Coat_of_Arms_1945_Roger_Veringmeier.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The Royal Netherlands East Indies Army Air Force was the air arm of the Royal Netherlands East Indies Army in the Dutch East Indies from 1939 until 1950. It was an entirely separate organisation from the Royal Netherlands Air Force.", "url": "https://en.wikipedia.org/wiki/Royal_Netherlands_East_Indies_Army_Air_Force"}, "banteay-srei": {"title": "Khmer architecture", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Angkor_Wat_Reflection_%2846810498612%29.jpg/330px-Angkor_Wat_Reflection_%2846810498612%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Khmer architecture, also known as Angkorian architecture, is the architecture produced by the Khmer during the Angkor period of the Khmer Empire from approximately the later half of the 8th century CE to the first half of the 15th century CE.", "url": "https://en.wikipedia.org/wiki/Khmer_architecture"}, "kbal-spean": {"title": "Khmer architecture", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Angkor_Wat_Reflection_%2846810498612%29.jpg/330px-Angkor_Wat_Reflection_%2846810498612%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Khmer architecture, also known as Angkorian architecture, is the architecture produced by the Khmer during the Angkor period of the Khmer Empire from approximately the later half of the 8th century CE to the first half of the 15th century CE.", "url": "https://en.wikipedia.org/wiki/Khmer_architecture"}, "beng-mealea": {"title": "Tourism in Cambodia", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Angkor_Wat_Tourists.jpg/330px-Angkor_Wat_Tourists.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The tourism industry in Cambodia is one of the most important sectors in the country's economy. In 2013, tourism arrivals increased by 17.5 percent year on year, with business travelers increasing 47 percent.", "url": "https://en.wikipedia.org/wiki/Tourism_in_Cambodia"}, "koh-ker": {"title": "2026 in Singapore", "photo": null, "desc": "The following lists events that have happened or will happen during 2026 in the Republic of Singapore.", "url": "https://en.wikipedia.org/wiki/2026_in_Singapore"}, "phnom-kulen": {"title": "Tourism in Cambodia", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Angkor_Wat_Tourists.jpg/330px-Angkor_Wat_Tourists.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The tourism industry in Cambodia is one of the most important sectors in the country's economy. In 2013, tourism arrivals increased by 17.5 percent year on year, with business travelers increasing 47 percent.", "url": "https://en.wikipedia.org/wiki/Tourism_in_Cambodia"}, "kulen-waterfall": {"title": "List of waterfalls", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Frederic_Edwin_Church_-_Niagara_Falls_-_WGA04867.jpg/330px-Frederic_Edwin_Church_-_Niagara_Falls_-_WGA04867.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "This list of notable waterfalls of the world is sorted by continent, then country, then province, state or territory. A waterfall is included if it is at least 15 m (50 ft) tall, or it is considered significant.", "url": "https://en.wikipedia.org/wiki/List_of_waterfalls"}, "wat-preah-ang-thom": {"title": "Angkor Wat", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Angkor_Wat.jpg/330px-Angkor_Wat.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Angkor Wat is a Theravada Buddhist temple complex, originally built as a Vaishnava Hindu temple, in Siem Reap, Cambodia. It is the largest religious complex in the world.", "url": "https://en.wikipedia.org/wiki/Angkor_Wat"}, "phare-circus": {"title": "Singapore Biennale", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/City_Hall_2%2C_Singapore_Biennale_2006%2C_Oct_06.JPG/330px-City_Hall_2%2C_Singapore_Biennale_2006%2C_Oct_06.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The Singapore Biennale is a large-scale biennial contemporary art exhibition in Singapore, serving as the country’s major platform for international dialogue in contemporary art. It seeks to present and reflect the vigour of artistic practices in Singapore and Southeast Asia within a global context, fostering collaboration and engagement between artists, arts organisations, and the international arts community.", "url": "https://en.wikipedia.org/wiki/Singapore_Biennale"}, "angkor-museum": {"title": "Angkor Wat", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Sculpture_of_Buddha_Muchalinda%2C_NUS_Museum_%28111152%29.jpg/500px-Sculpture_of_Buddha_Muchalinda%2C_NUS_Museum_%28111152%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "desc": "Angkor Wat is a Theravada Buddhist temple complex, originally built as a Vaishnava Hindu temple, in Siem Reap, Cambodia. It is the largest religious complex in the world.", "url": "https://en.wikipedia.org/wiki/Angkor_Wat", "photo_src": "commons"}, "old-market": {"title": "Chinatowns in Asia", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Yokohama_Chinatown_signage_2015.jpg/330px-Yokohama_Chinatown_signage_2015.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Chinatowns in Asia are widespread with large concentrations of overseas Chinese in East Asia and Southeast Asia, and ethnic Chinese whose ancestors came from southern China—particularly the provinces of Guangdong, Fujian, and Hainan—and settled in countries such as Brunei, Cambodia, East Timor, Indonesia, India, Laos, Malaysia, Myanmar, the Philippines, Singapore, Sri Lanka, Thailand, Vietnam, Japan and Korea centuries ago—starting as early as the Tang dynasty, but mostly notably in the 17th–19th centuries, and well into the 20th century. Today the Chinese diaspora in Asia is primarily concentrated in Southeast Asia; however, the legacy of the once widespread overseas Chinese communities in Asia is evident in the many Chinatowns found across East, South and Southeast Asia.", "url": "https://en.wikipedia.org/wiki/Chinatowns_in_Asia"}, "pub-street": {"title": "Dunlop Street, Singapore", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Rue_Dunlop%2C_Singapour_01.jpg/330px-Rue_Dunlop%2C_Singapour_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Dunlop Street is the name of a street in Singapore, located in the Little India district within the Rochor Planning Area. It connects Jalan Besar to Serangoon Road and intersects with Perak Road and Clive Road, all located in the same area.", "url": "https://en.wikipedia.org/wiki/Dunlop_Street%2C_Singapore"}, "art-center-market": {"title": "Joseph Vincent", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Joseph_Vincent.jpg/330px-Joseph_Vincent.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Joseph Vincent is a Filipino-American guitarist, singer, and songwriter. Joseph has been twice featured on NBC's The Ellen DeGeneres Show and has performed at well-known Los Angeles venues, such as The House of Blues, The Knitting Factory, Roxy Theatre, El Rey Theatre, The Troubadour, among international venues in Australia, Singapore, and Canada.", "url": "https://en.wikipedia.org/wiki/Joseph_Vincent"}, "made-in-cambodia": {"title": "Hyundai Elexio", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Hyundai_Elexio_001.jpg/330px-Hyundai_Elexio_001.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The Hyundai Elexio, alternatively the Hyundai EO in China, is a battery electric compact crossover SUV manufactured by Hyundai through its Beijing Hyundai joint venture in China since 2025.", "url": "https://en.wikipedia.org/wiki/Hyundai_Elexio"}, "kandal-village": {"title": "Peam Kaoh Sna", "photo": null, "desc": "Peam Kaoh Sna is a khum (commune) of Steung Trang District in Kampong Cham Province, Cambodia.", "url": "https://en.wikipedia.org/wiki/Peam_Kaoh_Sna"}, "riverside-walk": {"title": "Ficus microcarpa", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Ficus_microcarpa_-_La_Gomera_01.jpg/330px-Ficus_microcarpa_-_La_Gomera_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Ficus microcarpa, also known as Chinese banyan, Hill's weeping fig, small-fruited fig, Malayan banyan, Indian laurel, or curtain fig, is a species of banyan tree in the family Moraceae. Its native range is from India to China and Japan, through Southeast Asia and the western Pacific to the state of Queensland in Australia, and it has been introduced to parts of the Americas and the Mediterranean.", "url": "https://en.wikipedia.org/wiki/Ficus_microcarpa"}, "wat-damnak": {"title": "Silver Pagoda", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Silverpagoda.jpg/330px-Silverpagoda.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The Silver Pagoda is located on the south side of the Royal Palace in Chey Chumneas, Phnom Penh. The official name is Wat Ubaosoth Ratanaram, also known as Wat Preah Keo Morakot which is commonly shortened to Wat Preah Keo in Khmer.", "url": "https://en.wikipedia.org/wiki/Silver_Pagoda"}, "wat-bo": {"title": "List of buildings and structures in Singapore", "photo": null, "desc": "This is a list of buildings and structures in Singapore. See respective sections for more detailed lists.", "url": "https://en.wikipedia.org/wiki/List_of_buildings_and_structures_in_Singapore"}, "landmine-museum": {"title": "Cambodia", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Flag_of_Cambodia.svg/330px-Flag_of_Cambodia.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Cambodia, officially the Kingdom of Cambodia, is a country in Mainland Southeast Asia. It is bordered by Thailand to the northwest, Laos to the north, and Vietnam to the east, and has a coastline along the Gulf of Thailand in the southwest.", "url": "https://en.wikipedia.org/wiki/Cambodia"}, "war-museum": {"title": "Cambodian Civil War", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/11ACRCambodia1970_%28Colorized%29.jpg/330px-11ACRCambodia1970_%28Colorized%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The Cambodian Civil War was a civil war in Cambodia fought by the Khmer Rouge against the government of the Kingdom of Cambodia. Following the March 1970 coup, the conflict shifted as the Khmer Rouge and forces loyal to Norodom Sihanouk, now supported by North Vietnam and China, fought against the Khmer Republic, which was supported by the United States and South Vietnam.", "url": "https://en.wikipedia.org/wiki/Cambodian_Civil_War"}, "artisans-angkor": {"title": "Angkor Wat", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/The_universal_geography_-_the_earth_and_its_inhabitants_%28IA_cu31924095158972%29.pdf/page1-500px-The_universal_geography_-_the_earth_and_its_inhabitants_%28IA_cu31924095158972%29.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "desc": "Angkor Wat is a Theravada Buddhist temple complex, originally built as a Vaishnava Hindu temple, in Siem Reap, Cambodia. It is the largest religious complex in the world.", "url": "https://en.wikipedia.org/wiki/Angkor_Wat", "photo_src": "commons"}, "spa-massage": {"title": "History of Indian influence on Southeast Asia", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Indian_cultural_zone.svg/330px-Indian_cultural_zone.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Southeast Asia was in the Indian sphere of cultural influence from 290 BCE to the 15th century CE, when Hindu-Buddhist influences were incorporated into local political systems. Kingdoms in the southeast coast of the Indian subcontinent had established trade, cultural and political relations with Southeast Asian kingdoms in Burma, Bhutan, Thailand, the Sunda Islands, Malay Peninsula, Philippines, Cambodia, Laos, and Champa.", "url": "https://en.wikipedia.org/wiki/History_of_Indian_influence_on_Southeast_Asia"}, "little-red-fox": {"title": "Little Caesars", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Little_Caesars_World_Headquarters_2.jpg/330px-Little_Caesars_World_Headquarters_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Little Caesar Enterprises Inc. (LCE) is an American multinational chain of pizza restaurants founded in 1959.", "url": "https://en.wikipedia.org/wiki/Little_Caesars"}, "sugar-palm": {"title": "Palm sugar", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Palmsugar.jpg/330px-Palmsugar.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Palm sugar is a sweetener derived from any variety of palm tree. Palm sugar may be qualified by the type of palm, as in coconut palm sugar.", "url": "https://en.wikipedia.org/wiki/Palm_sugar"}, "khmer-kitchen": {"title": "Khmer Empire", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Vietnam_Magazine_Vol._IV%2C_N%C2%BA_7_1971.pdf/page1-500px-Vietnam_Magazine_Vol._IV%2C_N%C2%BA_7_1971.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "desc": "The Khmer Empire, also known as the Angkorian Empire, was an empire in mainland Southeast Asia, centred on hydraulic cities in what is now northern Cambodia. Known as Kambuja by its inhabitants, it grew out of the former civilisation of Chenla and lasted from 802 to 1431 CE.", "url": "https://en.wikipedia.org/wiki/Khmer_Empire", "photo_src": "commons"}, "cafe-indochine": {"title": "List of Academy Award–nominated films", "photo": null, "desc": "This is a list of Academy Award–nominated films.", "url": "https://en.wikipedia.org/wiki/List_of_Academy_Award%E2%80%93nominated_films"}, "cuisine-wat-damnak": {"title": "Silver Pagoda", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Silverpagoda.jpg/330px-Silverpagoda.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "The Silver Pagoda is located on the south side of the Royal Palace in Chey Chumneas, Phnom Penh. The official name is Wat Ubaosoth Ratanaram, also known as Wat Preah Keo Morakot which is commonly shortened to Wat Preah Keo in Khmer.", "url": "https://en.wikipedia.org/wiki/Silver_Pagoda"}, "marum": {"title": "Kaeng som", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Kaeng_som-marum63.JPG/330px-Kaeng_som-marum63.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Kaeng som, gaeng som, Asam rebus, or Thai/Lao/Malaysian sour curry is a sour and spicy fish curry or soup with vegetables popular in Southeast Asia. The curry is characteristic for its sour taste, which comes from tamarind (makham).", "url": "https://en.wikipedia.org/wiki/Kaeng_som"}, "phsar-leu": {"title": "Preah Sihanouk province", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Ochheuteal_Beach_August_2022.jpg/330px-Ochheuteal_Beach_August_2022.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Preah Sihanouk is a province (khaet) in southwest Cambodia on the Gulf of Thailand. The provincial capital, also called Sihanoukville, is a deep water port city and a steadily growing and diversifying urban center on an elevated peninsula.", "url": "https://en.wikipedia.org/wiki/Preah_Sihanouk_province"}, "miss-wong": {"title": "Carmaney Wong", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/%E9%BB%83%E5%98%89%E9%9B%AF.jpg/330px-%E9%BB%83%E5%98%89%E9%9B%AF.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "Carmaney Wong Ka Man is a Hongkonger actress, model and beauty pageant titleholder who was crowned Miss Hong Kong 2019.", "url": "https://en.wikipedia.org/wiki/Carmaney_Wong"}, "asana": {"title": "Pagoda", "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Horyu-ji09s3200.jpg/330px-Horyu-ji09s3200.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail", "desc": "A pagoda is a tiered tower with multiple eaves, common across Asia. Most pagodas were built to have a religious function, most often Buddhist, but sometimes Taoist or Hindu, and were often in or near viharas.", "url": "https://en.wikipedia.org/wiki/Pagoda"}};
+const MAP = [{"kind": "water", "rings": [[[103.6928, 13.2382], [103.6943, 13.2029], [103.7077, 13.1569], [103.7049, 13.0945], [103.7386, 13.0506], [103.773, 13.0284], [103.768, 13.0109], [103.7741, 13.0044], [103.7589, 13.0097], [103.7734, 13.0041], [103.771, 12.9959], [103.7918, 12.9725], [103.7932, 12.9572], [103.7868, 12.9499], [103.7991, 12.9062], [103.8366, 12.9097], [103.8463, 12.8998], [103.8626, 12.8967], [103.8798, 12.8673], [103.903, 12.8634], [103.9032, 12.848], [103.9097, 12.8486], [103.9123, 12.8413], [103.9256, 12.8458], [103.933, 12.8254], [103.9481, 12.8304], [103.9519, 12.8428], [103.9576, 12.8132], [103.9908, 12.7988], [104.0036, 12.812], [104.0073, 12.7968], [104.0291, 12.7853], [104.0343, 12.7904], [104.0538, 12.7865], [104.0605, 12.7957], [104.0721, 12.7908], [104.0836, 12.8012], [104.0787, 12.8132], [104.0887, 12.8286], [104.0983, 12.8261], [104.0974, 12.8134], [104.127, 12.7866], [104.1124, 12.7643], [104.1126, 12.7544], [104.1454, 12.7514], [104.1426, 12.7429], [104.153, 12.7196], [104.1444, 12.7138], [104.1687, 12.6969], [104.1683, 12.69], [104.15, 12.6771], [104.1555, 12.6592], [104.1509, 12.6506], [104.1615, 12.6397], [104.1725, 12.6398], [104.1747, 12.6258], [104.1816, 12.6257], [104.1821, 12.6104], [104.2006, 12.5834], [104.217, 12.5851], [104.2196, 12.5763], [104.23, 12.5733], [104.2347, 12.5779], [104.2384, 12.5697], [104.2461, 12.5719], [104.2632, 12.5581], [104.2755, 12.555], [104.2847, 12.56], [104.292, 12.5497], [104.2984, 12.5544], [104.3212, 12.5346], [104.38, 12.5116], [104.3873, 12.513], [104.3806, 12.5397], [104.3866, 12.556], [104.417, 12.5748], [104.4143, 12.6004], [104.4262, 12.5685], [104.4419, 12.5647], [104.4593, 12.5433], [104.462, 12.5801], [104.4413, 12.599], [104.4642, 12.6238], [104.4716, 12.6557], [104.4685, 12.6989], [104.4545, 12.7314], [104.4359, 12.7495], [104.4048, 12.7588], [104.3084, 12.7329], [104.2584, 12.733], [104.2248, 12.744], [104.2163, 12.7612], [104.2181, 12.785], [104.2107, 12.8176], [104.1768, 12.876], [104.1191, 13.0069], [104.1067, 13.0217], [104.0745, 13.1011], [104.0213, 13.1703], [103.9857, 13.1941], [103.9392, 13.2097], [103.9093, 13.211], [103.8611, 13.231], [103.8426, 13.2267], [103.8288, 13.2362], [103.7805, 13.2418], [103.7092, 13.2614], [103.6928, 13.2382]], [[103.7745, 13.0221], [103.7788, 13.027], [103.7787, 13.02], [103.7745, 13.0221]], [[103.8079, 12.9509], [103.8116, 12.9549], [103.8079, 12.9509]], [[104.376, 12.5167], [104.3865, 12.514], [104.376, 12.5167]]]}, {"kind": "water", "rings": [[[103.7636, 13.4416], [103.7647, 13.4252], [103.8302, 13.4251], [103.8082, 13.4301], [103.8071, 13.4381], [103.8161, 13.4429], [103.7636, 13.4416]]]}, {"kind": "river", "rings": [[[103.9971, 13.6357], [103.9969, 13.6294], [103.9945, 13.6269], [103.9953, 13.6187], [103.9894, 13.6147], [103.9902, 13.6131], [103.9884, 13.6132], [103.9905, 13.609], [103.9868, 13.6024], [103.984, 13.6048], [103.9775, 13.6017], [103.9756, 13.6021], [103.9759, 13.6042], [103.9733, 13.6022], [103.9718, 13.6037], [103.9718, 13.594], [103.9689, 13.5915], [103.9613, 13.5964], [103.9579, 13.5932], [103.9572, 13.5966], [103.9552, 13.5949], [103.9541, 13.5963], [103.9528, 13.5947], [103.9502, 13.5956], [103.9506, 13.5929], [103.9474, 13.5926], [103.9469, 13.5882], [103.9446, 13.5862], [103.9457, 13.584], [103.9411, 13.5803], [103.9372, 13.5804], [103.9375, 13.5782], [103.9357, 13.578], [103.9364, 13.5766], [103.932, 13.572], [103.9332, 13.5678], [103.9294, 13.5659], [103.9304, 13.5631], [103.9272, 13.5621], [103.926, 13.5639], [103.9254, 13.5599], [103.9232, 13.5599], [103.9251, 13.5589], [103.9208, 13.5602], [103.9184, 13.5539], [103.9167, 13.5537], [103.9181, 13.552], [103.917, 13.55], [103.9128, 13.549], [103.9192, 13.5358], [103.914, 13.5105], [103.9174, 13.4979], [103.9225, 13.4935], [103.9189, 13.4851], [103.9208, 13.4806], [103.9197, 13.4787], [103.9242, 13.4776], [103.9235, 13.4738], [103.9258, 13.4717], [103.9217, 13.4653], [103.924, 13.4604], [103.9222, 13.4567], [103.9049, 13.4567], [103.904, 13.4584], [103.9021, 13.458], [103.9024, 13.4563], [103.8883, 13.4574], [103.8853, 13.4539], [103.8792, 13.4537], [103.8808, 13.404], [103.8574, 13.3542], [103.8535, 13.352], [103.8528, 13.3492], [103.8546, 13.3469], [103.848, 13.3271], [103.8508, 13.3209], [103.8505, 13.3147], [103.8474, 13.3066], [103.8458, 13.2892], [103.8396, 13.2732], [103.8377, 13.256], [103.8229, 13.2541], [103.8227, 13.2421], [103.8284, 13.2362]]]}];
+const T=(h,m)=>h*60+(m||0), fmt=v=>String(Math.floor(v/60)).padStart(2,'0')+':'+String(Math.round(v%60)).padStart(2,'0');
+
+/* ---- places. src:'sheet' = from the research sheet. why = what you'd actually do there ---- */
+const P=[
+ {c:'tour-sunrise-half',n:'Angkor sunrise tour — half day',a:'Angkor',lat:13.4125,lng:103.8670,d:420,th:['temples','sunrise','culture'],price:'$15–24 + pass',o:[T(5),T(12,30)],fix:T(5),tour:1,book:'https://www.headout.com/guided-tours/angkor-wat-half-day-sunrise-guided-tour-with-breakfast-and-visits-to-ta-prohm-and-bayon-e-54815/',tip:'In late December sunrise is about 6.20am, nearly an hour later than in June — so a 5am pickup is enough, and the 4am starts some operators still quote are an extra hour in the dark. Pass not included.',why:'Hotel pickup in the dark, sunrise over Angkor Wat, breakfast, then Ta Prohm and Bayon with a guide. Back by lunch.'},
+ {c:'tour-sunrise-tickets',n:'Angkor sunrise tour — with tickets',a:'Angkor',lat:13.4125,lng:103.8670,d:480,th:['temples','sunrise','culture'],price:'$95 inc. pass',o:[T(5),T(13)],fix:T(5),tour:1,book:'https://www.headout.com/angkor-wat/angkor-wat-sunrise-or-sunset-guided-tour-with-tickets-and-hotel-transfers-e-54886/',tip:'Worth it only if you would rather not deal with the ticket office. Buying the 3-day pass yourself is $62, and the office is a 15-minute tuk-tuk from Old Market.',why:'The same sunrise run with the Angkor pass and hotel transfers included, so there is nothing to buy at the gate.'},
+ {c:'tour-small-circuit',n:'Small Circuit — full day with guide',a:'Angkor',lat:13.4125,lng:103.8670,d:540,th:['temples','sunrise','culture'],price:'$22–59 + pass',o:[T(5),T(17)],fix:T(5),tour:1,tip:'The standard first day, and a long one. A tuk-tuk version is about $22 for the whole vehicle; an air-conditioned van with a licensed guide is $50–59 a head.',why:'Sunrise at Angkor Wat, then the 17 km inner loop all day — Angkor Thom, Bayon, the Terrace of the Elephants and Ta Prohm.'},
+ {c:'tour-grand-circuit',n:'Grand Circuit — full day with guide',a:'Angkor',lat:13.4620,lng:103.8900,d:480,th:['temples','culture','nature'],price:'$35–52 + pass',o:[T(7,30),T(18,30)],tour:1,tip:'Far quieter than the Small Circuit at every stop. Worth pairing with an early run at Banteay Srei, which is on neither loop, before the 9am coaches reach it.',why:'The 26 km outer loop most visitors skip: Preah Khan, Neak Pean, Ta Som, East Mebon and Pre Rup, ending at sunset.'},
+ {c:'tour-banteay-kulen',n:'Banteay Srei, Beng Mealea & Kulen',a:'Further out',lat:13.5990,lng:103.9630,d:600,th:['temples','nature','adventure'],price:'$95',o:[T(7),T(18)],fix:T(7),tour:1,book:'https://www.headout.com/day-trips/from-siem-reap-banteay-srei-temple-beng-mealea-phnom-kulen-waterfall-tour-with-picnic-lunch-e-54389/',tip:'Phnom Kulen\'s summit road is one-way by time of day — up before about 10.30am, down only after noon. That rule, not the distance, is why this cannot be a half day.',why:'A long day out: the pink sandstone carvings at Banteay Srei, the collapsed jungle temple at Beng Mealea, and Phnom Kulen\'s waterfall, with a picnic lunch.'},
+ {c:'tour-koh-ker-beng',n:'Koh Ker & Beng Mealea day trip',a:'Further out',lat:13.7840,lng:104.5390,d:600,th:['temples','adventure','nature'],price:'$50–58',o:[T(7,30),T(18)],fix:T(7,30),tour:1,tip:'The best escape-the-crowds day, and the biggest time cost on this list: about five hours in a vehicle. Koh Ker ($15) and Beng Mealea ($10) are separate tickets — the Angkor pass covers neither.',why:'The two big jungle temples in one run — Beng Mealea collapsed under forest, and Koh Ker\'s seven-tiered pyramid two hours further north.'},
+ {c:'tour-tonle-sap',n:'Kompong Phluk floating village',a:'Tonle Sap',lat:13.2130,lng:103.9640,d:270,th:['nature','culture','relaxed'],price:'$20 + $2 tax',o:[T(13,30),T(19)],fix:T(14),tour:1,tip:'Go here rather than Chong Kneas, which is the staged one. Buy at the official counter — $20 a head plus $2 tax — not through a driver\'s friend. In late December the water is falling, so the flooded-forest paddle is shorter than the October photographs suggest.',why:'An afternoon boat out to a village built on stilts six metres above the lake, timed to come back across the water at sunset.'},
+ {c:'tour-kompong-khleang',n:'Kompong Khleang floating village',a:'Tonle Sap',lat:13.1200,lng:104.1200,d:390,th:['nature','culture'],price:'$20 + $2 tax',o:[T(7,30),T(17)],tour:1,tip:'The safer December choice: it works at any water level, where Kompong Phluk depends on the flood still being high. An extra hour each way buys a place that is not run for visitors.',why:'The largest and least visited of the lake settlements — a working fishing town on stilts, an hour and a half out.'},
+ {c:'tour-zipline',n:'Angkor Zipline',a:'Angkor',lat:13.4300,lng:103.8700,d:180,th:['adventure','nature','kids'],price:'$49–79 + pass',o:[T(8),T(16,30)],tour:1,tip:'The only zipline inside the park, so it slots into a temple day instead of needing its own. You still need a valid Angkor pass on top of the ticket.',why:'A canopy course of ziplines and sky bridges in the forest inside the Angkor park itself.'},
+ {c:'tour-balloon',n:'Balloon over Angkor',a:'Angkor',lat:13.4080,lng:103.8560,d:60,th:['views','adventure'],price:'$15–25',o:[T(5,30),T(18)],tip:'Tethered, not free-flying — it goes up and comes straight back down in about ten minutes. At $15–25 it is a cheap add-on; the $174 \'balloon packages\' repackage the same short ride with transfers.',why:'A tethered balloon that rises about 120 m above the park for a view over the temples and forest.'},
+ {c:'tour-quad-sunset',n:'Quad bike at sunset',a:'Siem Reap town',lat:13.3400,lng:103.8400,d:150,th:['adventure','nature'],price:'$33–36',o:[T(15,30),T(19)],fix:T(15,45),tour:1,tip:'Take the sunset departure rather than a midday one — same route, far better light and about ten degrees cooler.',why:'Two hours on a quad through rice paddies and villages, timed to finish as the sun goes down.'},
+ {c:'tour-countryside-bike',n:'Countryside bike ride',a:'Siem Reap town',lat:13.3540,lng:103.8560,d:240,th:['adventure','nature','relaxed'],price:'$35–45',o:[T(7),T(13)],fix:T(7),tour:1,tip:'Morning departures only, because of the heat. Flat the whole way — this is not a hard ride.',why:'Four hours on a bike through paddies, villages, a market and a rice-wine distillery, away from the temples entirely.'},
+ {c:'tour-cooking',n:'Khmer cooking class',a:'Siem Reap town',lat:13.3545,lng:103.8560,d:180,th:['food','culture'],price:'$27–35',o:[T(8,30),T(20)],tour:1,tip:'Runs morning and afternoon. The morning class includes the market walk, which is the better half of it.',why:'A market trip to pick ingredients, then cooking fish amok and a curry yourself, then eating what you made.'},
+ {c:'tour-street-food',n:'Street food tour by tuk-tuk',a:'Siem Reap town',lat:13.3550,lng:103.8555,d:210,th:['food','nightlife','culture'],price:'$39–69',o:[T(17),T(22)],fix:T(17,30),tour:1,tip:'Go hungry and write off dinner that night. Evening slots book up in December.',why:'Eight stops and around twenty tastings through the markets and side streets, moving by tuk-tuk.'},
+ {c:'angkor-wat',n:'Angkor Wat',a:'Angkor',lat:13.4125,lng:103.8666,d:150,th:['temples','culture','sunrise'],price:'Angkor pass',o:[T(5),T(17,30)],tip:'The south reflecting pool gives almost the same sunrise reflection as the famous north one, with about half the crowd. For the upper level you need actual sleeves — a scarf over bare shoulders is turned away, and this is where most people are.',why:'The largest religious monument ever built — a 12th-century temple-city inside a moat nearly 200 m wide, with bas-reliefs running the length of its outer gallery.'},
+ {c:'bayon',n:'Bayon',a:'Angkor',lat:13.4412,lng:103.8594,d:90,th:['temples','culture'],price:'Angkor pass',o:[T(7,30),T(17,30)],tip:'Coaches arrive about 10am, straight from Angkor Wat. It is nearly empty before 8am and quiet again after 4pm.',why:'The state temple at the centre of Angkor Thom, with over 200 enormous stone faces looking out from its towers.'},
+ {c:'ta-prohm',n:'Ta Prohm',a:'Angkor',lat:13.4349,lng:103.8896,d:75,th:['temples','culture','nature'],price:'Angkor pass',o:[T(7,30),T(17,30)],tip:'The queue for the famous tree reaches about a hundred people between 8.30 and 11am. Come at opening or after 2pm, when it drops to a dozen and the light through the trees is better anyway.',why:'The temple left to the jungle, where silk-cotton roots pour over the stonework and through the doorways. The one from Tomb Raider.'},
+ {c:'angkor-thom',n:'Angkor Thom & Terrace of the Elephants',a:'Angkor',lat:13.4470,lng:103.8590,d:75,th:['temples','culture'],price:'Angkor pass',o:[T(7,30),T(17,30)],tip:'Go in by the South Gate: the causeway of gods and demons hauling on a serpent is the best preserved of the five approaches.',why:'The last capital of the Khmer empire — nine square kilometres behind a wall, entered through gates topped with the same four faces as Bayon.'},
+ {c:'phnom-bakheng',n:'Phnom Bakheng (sunset)',a:'Angkor',lat:13.4238,lng:103.8562,d:120,th:['temples','views','sunset'],price:'Angkor pass',o:[T(5),T(19)],fix:T(15,45),tip:'The summit is capped at 300 people and fills by 3.30–4pm in December. Be at the bottom of the hill by 3.45pm or you will not get up — the climb alone takes 20 minutes. Pre Rup has no cap if you would rather not queue.',why:'A hilltop temple older than Angkor Wat, and the classic sunset spot looking back over the forest towards it.'},
+ {c:'pre-rup',n:'Pre Rup (sunset, no queue)',a:'Angkor',lat:13.4350,lng:103.9206,d:75,th:['temples','views','sunset'],price:'Angkor pass',o:[T(5),T(19)],tip:'The sensible alternative to Phnom Bakheng: no visitor cap, open until 7pm, and you can arrive half an hour before sunset rather than three hours.',why:'A steep brick-and-laterite pyramid that glows red at either end of the day, with an open view west over the forest.'},
+ {c:'preah-khan',n:'Preah Khan',a:'Angkor',lat:13.4619,lng:103.8716,d:75,th:['temples','culture'],price:'Angkor pass',o:[T(7,30),T(17,30)],tip:'The quietest large temple in the park — a few hundred visitors a day against thousands at Ta Prohm. Best at opening, or 4.30–6pm when the light comes down the western corridors.',why:'A sprawling flat temple of corridors and courtyards, built as a monastery and university for a thousand teachers. Partly held by trees, like Ta Prohm but emptier.'},
+ {c:'neak-pean',n:'Neak Pean',a:'Angkor',lat:13.4632,lng:103.8948,d:45,th:['temples','nature'],price:'Angkor pass',o:[T(7,30),T(17,30)],tip:'The walkway over the water is most of the experience, and it needs the pond to have water in it — good in December, gone by March.',why:'A small island temple in a square pond, reached along a wooden walkway over flooded forest. Built as a hospital where the water was the medicine.'},
+ {c:'ta-som',n:'Ta Som',a:'Angkor',lat:13.4645,lng:103.9132,d:45,th:['temples','nature'],price:'Angkor pass',o:[T(7,30),T(17,30)],tip:'Walk all the way through to the far gate. Almost everyone stops at the first one and misses the tree.',why:'A small temple whose east gate is entirely gripped by a strangler fig — one of the most photographed single trees at Angkor.'},
+ {c:'east-mebon',n:'East Mebon',a:'Angkor',lat:13.4466,lng:103.9202,d:45,th:['temples','culture'],price:'Angkor pass',o:[T(7,30),T(17,30)],tip:'The elephants are on the corners of the upper two terraces — easy to walk straight past without looking up.',why:'A temple that once stood on an island in a reservoir now long dry, guarded at its corners by two-metre stone elephants.'},
+ {c:'ta-nei',n:'Ta Nei',a:'Angkor',lat:13.4440,lng:103.8950,d:45,th:['temples','nature'],price:'Angkor pass',o:[T(7,30),T(17,30)],tip:'No coach can reach it. If you want five minutes alone in a ruin, this is where.',why:'A small overgrown temple down a dirt track with almost nobody at it, which is most of the point.'},
+ {c:'banteay-srei',n:'Banteay Srei',a:'Further out',lat:13.5992,lng:103.9630,d:75,th:['temples','culture'],price:'Angkor pass',o:[T(7,30),T(17)],tip:'Coaches reach it from 9am and it is small, so it fills fast. Arrive by 7.30–8am. The entrance checks dress code as strictly as Angkor Wat\'s upper level.',why:'Built of pink sandstone and carved more finely than anything else at Angkor — deep, crisp reliefs that have survived a thousand years.'},
+ {c:'kbal-spean',n:'Kbal Spean — river of a thousand lingams',a:'Further out',lat:13.6190,lng:103.9650,d:150,th:['culture','nature','adventure'],price:'$5',o:[T(7,30),T(15,30)],tip:'A 1.5 km uphill forest walk each way, about 45 minutes up. The carvings need water over them to be worth it — December still has flow, but it thins as the dry season goes on, so earlier is better. Pairs naturally with Banteay Srei on the way back.',why:'A riverbed carved with hundreds of lingams and reliefs, so the water running over them was blessed before it reached the plain below.'},
+ {c:'beng-mealea',n:'Beng Mealea',a:'Further out',lat:13.4740,lng:104.2270,d:90,th:['temples','adventure','nature'],price:'$10',o:[T(7,30),T(17,30)],tip:'A separate $10 ticket at the gate. Some sources say the Angkor pass is accepted here and it has changed before, so carry the cash either way.',why:'A temple the same age as Angkor Wat, left collapsed and swallowed by forest. You climb over the fallen blocks on wooden walkways.'},
+ {c:'koh-ker',n:'Koh Ker',a:'Further out',lat:13.7840,lng:104.5390,d:180,th:['temples','adventure'],price:'$15',o:[T(7,30),T(17,30)],tip:'Two and a half hours each way. Worth a day only once you have seen the main circuits — and do not drive back after dark, when unlit trucks and cattle share the road.',why:'A seven-tiered sandstone pyramid in the forest, capital of the empire for a brief period in the 10th century. You can climb it.'},
+ {c:'phnom-kulen',n:'Phnom Kulen National Park',a:'Further out',lat:13.5790,lng:104.0580,d:330,th:['nature','temples','adventure'],price:'$20',o:[T(7),T(17)],fix:T(7,30),tip:'The summit road is one-way by time of day: up before about 10.30am, down only after noon. Commit early or not at all. $20 cash at the gate, and tuk-tuks are not allowed up — you need a car.',why:'The mountain where the Khmer empire was declared in 802. Forest, a waterfall you can swim under, carvings in the riverbed and a reclining Buddha at the top.'},
+ {c:'kulen-waterfall',n:'Kulen Waterfall',a:'Further out',lat:13.5760,lng:104.0450,d:90,th:['nature','relaxed','kids'],price:'incl. Kulen',o:[T(7),T(17)],tip:'December is dry season, so the flow is at its weakest — still a waterfall, not the wet-season torrent in the photographs. Busiest at weekends, when Cambodian families come up for the day.',why:'A wide two-tier fall with a pool at the bottom that people swim in.'},
+ {c:'wat-preah-ang-thom',n:'Wat Preah Ang Thom',a:'Further out',lat:13.5800,lng:104.0520,d:45,th:['culture','temples'],price:'incl. Kulen',o:[T(7),T(17)],tip:'Shoes off and shoulders covered — this is an active pilgrimage site, not a ruin.',why:'A 16th-century reclining Buddha eight metres long, cut from a single sandstone boulder at the top of Phnom Kulen.'},
+ {c:'phare-circus',n:'Phare, the Cambodian Circus',a:'Siem Reap town',lat:13.3539,lng:103.8390,d:105,th:['culture','kids','nightlife'],price:'$18 / $28 / $38',o:[T(17),T(22)],fix:T(20),tip:'8pm nightly, and it sells out in December — book a week ahead. There is also a 5pm matinee on Wednesday, Friday and Sunday, which is the better choice the night before a sunrise.',why:'Not animals — acrobatics, live music and theatre telling Cambodian stories, performed by graduates of a school set up for children from difficult backgrounds.'},
+ {c:'angkor-museum',n:'Angkor National Museum',a:'Siem Reap town',lat:13.3664,lng:103.8595,d:120,th:['culture','temples'],price:'$12',o:[T(8,30),T(18,30)],tip:'Go before the temples, not after. It sorts the kings, the religions and the building styles into an order, which is the difference between reading the carvings and seeing a blur of stone.',why:'Eight galleries of Khmer sculpture and history, including a thousand-Buddha gallery.'},
+ {c:'old-market',n:'Old Market (Psar Chas)',a:'Siem Reap town',lat:13.3581,lng:103.8809,d:60,th:['food','shopping','culture'],price:'Free',o:[T(6),T(20)],tip:'Before 9am it is a working wet market with the best cheap breakfast in town. After that it is souvenirs at tourist prices, where you start haggling at about half.',why:'The old covered market in the centre of town — produce and food stalls inside, souvenirs around the outside.'},
+ {c:'nom-banh-chok',n:'Nom banh chok breakfast at Psar Leu',a:'Siem Reap town',lat:13.3480,lng:103.8720,d:45,th:['food','culture'],price:'$1–1.50',o:[T(5),T(9)],tip:'Only before 9am — the stalls make it fresh before dawn and are gone by mid-morning. Most visitors are still at a hotel buffet and miss it entirely.',why:'Fermented rice noodles under a green fish-and-herb curry, eaten standing at a market stall. The actual Cambodian breakfast.'},
+ {c:'pub-street',n:'Pub Street',a:'Siem Reap town',lat:13.3548,lng:103.8547,d:90,th:['nightlife','food'],price:'Free',o:[T(16),T(24)],tip:'Worth one walk through for the spectacle. For an actual conversation, Asana Old Wooden House is one minute away and a different world.',why:'Two blocks of bars, neon and fifty-cent draught beer.'},
+ {c:'art-center-market',n:'Art Center Night Market',a:'Siem Reap town',lat:13.3530,lng:103.8570,d:45,th:['shopping','culture'],price:'Free',o:[T(16),T(23)],tip:'The one to pick if you only do one night market. Closed Sundays.',why:'The night market across the footbridge from Old Market, weighted towards art, textiles and silver.'},
+ {c:'made-in-cambodia',n:'Made in Cambodia Market',a:'Siem Reap town',lat:13.3490,lng:103.8600,d:60,th:['shopping','culture','food'],price:'Free',o:[T(12),T(20)],tip:'No haggling here, which is the point: prices are set and the makers are the sellers. Go 5–7.30pm, then walk on to the Art Center market.',why:'About twenty vendors selling things actually made in the country — hand-loomed scarves, ceramics, palm sugar — at fixed prices.'},
+ {c:'kandal-village',n:'Kandal Village',a:'Siem Reap town',lat:13.3570,lng:103.8500,d:75,th:['shopping','relaxed','food'],price:'Free',o:[T(9),T(18)],tip:'An afternoon place — quiet by day and silent at night, with no evening life of its own.',why:'A block of colonial shophouses turned into boutiques, galleries, spas and cafés, five minutes from Old Market.'},
+ {c:'wat-preah-prom-rath',n:'Wat Preah Prom Rath',a:'Siem Reap town',lat:13.3570,lng:103.8565,d:30,th:['culture','temples','relaxed'],price:'Free',o:[T(6,30),T(19)],tip:'Early morning, when the monks are chanting. Free, and almost nobody on a temple itinerary thinks to come here.',why:'An active riverside monastery with painted murals, a reclining Buddha and a boat shrine, six minutes\' walk from Old Market.'},
+ {c:'riverside-walk',n:'Riverside & Royal Gardens',a:'Siem Reap town',lat:13.3625,lng:103.8585,d:45,th:['relaxed','nature'],price:'Free',o:[T(6),T(22)],tip:'At dusk the fruit bats leave the trees in the Royal Gardens all at once — worth timing a walk for.',why:'The shaded path along the river through the middle of town, past the Royal Gardens.'},
+ {c:'wat-damnak',n:'Wat Damnak',a:'Siem Reap town',lat:13.3510,lng:103.8600,d:45,th:['culture','temples','relaxed'],price:'Free',o:[T(6),T(18)],tip:'Quiet, and five minutes from Pub Street — a useful hour when the middle of the day is too hot for temples.',why:'A working monastery that was once a royal palace, now home to a Khmer studies library.'},
+ {c:'wat-bo',n:'Wat Bo',a:'Siem Reap town',lat:13.3580,lng:103.8620,d:45,th:['culture','temples'],price:'Free',o:[T(6),T(18)],tip:'Ask at the vihara to see the murals; they are inside and not always open.',why:'One of the oldest pagodas in town, with 19th-century murals of the Reamker — the Khmer telling of the Ramayana — painted inside.'},
+ {c:'apopo',n:'APOPO Visitor Centre — the mine-detection rats',a:'Siem Reap town',lat:13.3700,lng:103.8480,d:60,th:['culture','kids'],price:'$10',o:[T(8,30),T(17)],tip:'Ten minutes from town and an hour well spent — upbeat, where the Landmine Museum is heavy. Book a slot online; the last tour is 4.30pm.',why:'A working demonstration of the giant pouched rats trained to find landmines by smell, and the programme clearing them.'},
+ {c:'landmine-museum',n:'Cambodia Landmine Museum',a:'Further out',lat:13.5020,lng:103.9600,d:75,th:['culture'],price:'$7',o:[T(7,30),T(17,30)],tip:'It is 25 km north, near Banteay Srei, so it only makes sense bolted onto a temple day out that way rather than as a trip of its own.',why:'Aki Ra\'s collection — a former child soldier who spent decades clearing the mines he once laid, with a school for affected children attached.'},
+ {c:'war-museum',n:'War Museum Cambodia',a:'Siem Reap town',lat:13.3790,lng:103.8290,d:75,th:['culture'],price:'$5',o:[T(8),T(17,30)],tip:'The guides are veterans and the entry price includes one. That is the reason to come — the hardware on its own is just hardware.',why:'Tanks, helicopters and artillery from the 1970s–90s conflicts, outdoors on grass.'},
+ {c:'artisans-angkor',n:'Artisans Angkor',a:'Siem Reap town',lat:13.3526,lng:103.8518,d:60,th:['culture','shopping'],price:'Free',o:[T(7,30),T(18)],tip:'The guided tour is free and there is no pressure to buy. The silk farm 16 km out is also free, with a shuttle, if you want the whole mulberry-to-loom process.',why:'A working craft school and workshop where you can watch stone and wood carving, lacquering and silk painting being done.'},
+ {c:'spa-massage',n:'Khmer massage',a:'Siem Reap town',lat:13.3560,lng:103.8565,d:90,th:['relaxed','luxury'],price:'$8–28',o:[T(10),T(23)],tip:'$5–8 at a street stall, $15–28 at a proper spa such as Frangipani in Kandal Village or Lemongrass Garden on Sivatha. The gap is hygiene and training, and it is worth paying.',why:'An hour of Khmer massage, which after a day of temple stairs is the correct decision.'},
+ {c:'little-red-fox',n:'Little Red Fox Café',a:'Siem Reap town',lat:13.3565,lng:103.8498,d:60,th:['food','relaxed'],price:'$5–10',o:[T(7),T(18)],meal:'breakfast',tip:'The obvious Kandal Village stop, and busy for it. The smaller spice and tea shops a few doors down are the better browse.',why:'The Kandal Village café people go out of their way for — proper coffee, big breakfasts, and a social enterprise behind it.'},
+ {c:'sugar-palm',n:'The Sugar Palm',a:'Siem Reap town',lat:13.3530,lng:103.8600,d:90,th:['food','culture'],price:'$6–12',o:[T(11),T(22)],meal:'dinner',tip:'Order the prahok ktis as well — the fermented fish dip, toned down enough to be an introduction rather than an ordeal.',why:'The benchmark fish amok in town, in a wooden house on Street 27.'},
+ {c:'khmer-kitchen',n:'Khmer Kitchen',a:'Siem Reap town',lat:13.3545,lng:103.8565,d:60,th:['food'],price:'$4–6',o:[T(11),T(22)],meal:'lunch',tip:'Near the tourist strip but not a tourist-price place. This is where the everyday lok lak is.',why:'The honest five-dollar version of the classics — lok lak, amok, curries — in The Alley by Old Market.'},
+ {c:'madam-moch',n:'Madam Moch Khmer Restaurant',a:'Siem Reap town',lat:13.3500,lng:103.8560,d:75,th:['food','culture'],price:'$6–12',o:[T(11),T(22)],meal:'dinner',tip:'From your own list — the fish amok here is the one people tell you about.',why:'Home-style Khmer cooking in a small family place.'},
+ {c:'cafe-indochine',n:'Café Indochine',a:'Siem Reap town',lat:13.3570,lng:103.8520,d:90,th:['food','luxury'],price:'$10–20',o:[T(11),T(22)],meal:'dinner',tip:'A sit-down dinner rather than a quick one. Book at the weekend.',why:'Khmer and French cooking in a restored wooden house on Sivatha.'},
+ {c:'cuisine-wat-damnak',n:'Cuisine Wat Damnak',a:'Siem Reap town',lat:13.3505,lng:103.8610,d:150,th:['food','luxury'],price:'$45 tasting',o:[T(18,30),T(22)],fix:T(18,30),meal:'dinner',tip:'Closed Sundays, and books one to two weeks ahead. A festive menu runs from 21 December, which overlaps your dates — confirm the price when you book.',why:'A seasonal Cambodian tasting menu by Joannès Rivière, ranked in Asia\'s 50 Best lists. Six courses of whatever is actually in season that week.'},
+ {c:'marum',n:'Marum',a:'Siem Reap town',lat:13.3610,lng:103.8590,d:90,th:['food','culture'],price:'$6–12',o:[T(11),T(22)],meal:'dinner',tip:'Good food and a cause, and far more relaxed than the tasting-menu places. Try the red tree ants with beef if you are willing.',why:'A training restaurant for former street youth, sister to the Phare circus school, doing playful versions of Khmer classics.'},
+ {c:'phsar-leu',n:'Psar Leu market',a:'Siem Reap town',lat:13.3480,lng:103.8720,d:60,th:['food','culture','shopping'],price:'$1–3',o:[T(5),T(18)],tip:'This is where the nom banh chok is before 9am. Go for the market as much as for the food.',why:'The big local market on Route 6 — produce, fish, noodles and almost no visitors.'},
+ {c:'miss-wong',n:'Miss Wong',a:'Siem Reap town',lat:13.3585,lng:103.8600,d:75,th:['nightlife','luxury'],price:'$5–8',o:[T(18),T(24)],tip:'Closed Mondays. A ten-minute walk from Pub Street and the opposite of it.',why:'A 1920s Shanghai-styled cocktail bar on Street 26, widely called the best in town.'},
+ {c:'asana',n:'Asana Old Wooden House',a:'Siem Reap town',lat:13.3552,lng:103.8548,d:60,th:['nightlife','culture'],price:'$5–8',o:[T(11),T(24)],tip:'One block off Pub Street and completely different in register. They also run a short cocktail class in the afternoon.',why:'A traditional wooden village house standing in the middle of the bar district, serving cocktails made with local herbs and rice spirit.'},
+];
+
+/* Where you sleep, if you say. A fixed list rather than a free-text box
+   because the page has no geocoder — a typed address could not be placed. */
+const HOTELS=[
+ ['', "Not sure yet — don't use one"],
+ ['old-market','Old Market / Pub Street',13.3545,103.8555],
+ ['wat-bo','Wat Bo road',13.3580,103.8615],
+ ['riverside','Riverside',13.3600,103.8580],
+ ['kandal','Kandal Village',13.3570,103.8500],
+ ['sivatha','Sivatha Boulevard',13.3560,103.8520],
+ ['sok-san','Sok San road',13.3540,103.8460],
+ ['charles','Charles de Gaulle (towards Angkor)',13.3720,103.8560],
+ ['route6','Route 6 / airport side',13.3620,103.8700],
+];
+const THEMES=[['temples','Temples'],['sunrise','Sunrise & sunset'],
+  ['culture','Culture & history'],['food','Food'],['nature','Nature & water'],
+  ['adventure','Active'],['relaxed','Slow days'],['nightlife','Evenings out'],
+  ['shopping','Markets'],['kids','With kids'],['luxury','Treat yourself'],
+  ['views','Views']];
+
+/* What is in your sheet so far, for the side-by-side. Only Day 2 is filled
+   in, which is the honest state of it — the page is not pretending there is
+   more to compare against than there is. */
+const MINE=[
+ {d:'Day 1 (21 Dec)',s:[['—','nothing planned yet']]},
+ {d:'Day 2 (23 Dec)',s:[['Morning','Angkor Wat Sunrise Tour'],['Noon','Ta Prohm']]},
+ {d:'Day 3 (24 Dec)',s:[['—','nothing planned yet']]},
+];
+
+/* ---------- geography, travel and how you get there ---------- */
+function km(a,b){const R=6371,r=x=>x*Math.PI/180;
+  const dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);
+  const s=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s));}
+function travel(a,b){
+  if(!a||!b) return 0;
+  // Tuk-tuk on flat roads: slower than a car, no traffic to speak of. The
+  // roads out to Kulen and Koh Ker are genuinely slow, so straight-line
+  // distance understates them badly.
+  const d=km(a,b); let t=8+d*2.6;
+  const far=(x)=>x.a==='Further out'||x.a==='Tonle Sap';
+  if(far(a)||far(b)) t=8+d*1.9;
+  if(a.a==='Further out'&&b.a==='Further out') t=12+d*2.2;
+  if(a.a===b.a) t=Math.min(t,d<0.6?6:14);
+  return Math.round(t/5)*5;
+}
+/* how, not just how long */
+function hop(a,b){
+  // No metro in Siem Reap. Everything is tuk-tuk, priced by distance, and
+  // the park is big enough that 'nearby' still means a 15-minute ride.
+  const d=km(a,b), mins=travel(a,b);
+  if(a.a===b.a&&d<0.9) return {icon:'🚶',how:'Walk',mins};
+  if(b.a==='Further out'||a.a==='Further out')
+    return {icon:'🚗',how:'Car — too far for a tuk-tuk, and Kulen bans them on the summit road',mins};
+  if(b.a==='Tonle Sap'||a.a==='Tonle Sap')
+    return {icon:'🚗',how:'Car or tuk-tuk down to the lake',mins};
+  if(a.a==='Angkor'&&b.a==='Angkor')
+    return {icon:'🛺',how:'Tuk-tuk between temples — your driver waits',mins};
+  if(a.a!==b.a&&(a.a==='Angkor'||b.a==='Angkor'))
+    return {icon:'🛺',how:'Tuk-tuk, town to the park — about $3–5',mins};
+  return {icon:'🛺',how:'Tuk-tuk — $2–3 across town',mins};
+}
+const openAt=(p,t)=>t>=p.o[0]&&t<=p.o[1];
+
+/* ---------- time of day, not clock time ---------- */
+function band(t){
+  if(t<T(11))     return 'Morning';
+  if(t<T(12,30))  return 'Late morning';
+  if(t<T(14,30))  return 'Lunch';
+  if(t<T(17))     return 'Afternoon';
+  if(t<T(19))     return 'Late afternoon';
+  if(t<T(21))     return 'Evening';
+  return 'Night';
+}
+function spend(d){
+  if(d<=30)  return '20–30 mins';
+  if(d<=45)  return '30–45 mins';
+  if(d<=60)  return '45–60 mins';
+  if(d<=80)  return '1–1.5 hrs';
+  if(d<=120) return '1.5–2 hrs';
+  if(d<=180) return '2–3 hrs';
+  if(d<=240) return '3–4 hrs';
+  // Universal is 5 hours in a 12-hour day, so "most of the day" overstated it
+  // and contradicted the three stops the planner then put after it.
+  if(d<=300) return '4–5 hrs';
+  if(d<=360) return '5–6 hrs';
+  return 'most of the day';
+}
+/* People do not arrive at 10:15. Round to the nearest half hour and say
+   "around 10am" — the only times that stay exact are the shows, which are
+   exact in reality. */
+/* exact, but in the same 12-hour voice as approx() — a show is 7.45pm, not 19:45 */
+function exact12(t){
+  const h=Math.floor(t/60)%24, m=t%60;
+  const ap=h<12?'am':'pm', h12=(h%12)||12;
+  return `${h12}${m?'.'+String(m).padStart(2,'0'):''}${ap}`;
+}
+function approx(t){
+  const r=Math.floor(t/30)*30;   // floor, not round: a 10:15 start reads
+                                 // "around 10am", which is when you'd set off
+  let h=Math.floor(r/60)%24, m=r%60;
+  const ap=h<12?'am':'pm'; let h12=h%12; if(h12===0) h12=12;
+  return `${h12}${m?'.'+String(m).padStart(2,'0'):''}${ap}`;
+}
+
+/* ---------- the scheduler ---------- */
+const PACE={
+  relaxed :{stops:4,end:T(20,30),slack:20},
+  balanced:{stops:5,end:T(21,30),slack:10},
+  packed  :{stops:7,end:T(22,45),slack:0},
+};
+
+function plan(nights,themes,musts,pace,hotel){
+  const cfg=PACE[pace], days=nights, notes=[];
+  const byCode=Object.fromEntries(P.map(p=>[p.c,p]));
+  const must=musts.map(c=>byCode[c]).filter(Boolean);
+
+  const buckets=Array.from({length:days},()=>[]);
+  const areas={}; must.forEach(m=>{(areas[m.a]=areas[m.a]||[]).push(m);});
+  const groups=Object.values(areas).sort((a,b)=>
+      b.reduce((s,x)=>s+x.d,0)-a.reduce((s,x)=>s+x.d,0));
+  groups.forEach(g=>{
+    g.sort((a,b)=>(a.fx?a.fx[0]:a.o[0])-(b.fx?b.fx[0]:b.o[0]));
+    const dur=g.reduce((s,x)=>s+x.d,0);
+    let best=-1,bestScore=Infinity;
+    buckets.forEach((b,ix)=>{
+      const load=b.reduce((s,x)=>s+x.d,0);
+      if(load+dur>600) return;
+      const far=b.length?Math.min(...b.map(x=>km(x,g[0]))):0;
+      const sc=load+far*16;
+      if(sc<bestScore){bestScore=sc;best=ix;}
+    });
+    if(best<0) best=buckets.map((b,ix)=>[ix,b.reduce((s,x)=>s+x.d,0)])
+                           .sort((a,b)=>a[1]-b[1])[0][0];
+    g.forEach(m=>buckets[best].push(m));
+  });
+
+  const used=new Set(must.map(m=>m.c));
+  const out=[];
+
+  for(let dy=0;dy<days;dy++){
+    const anchors=buckets[dy].slice();
+    let t=T(9,30), cur=null, stops=[], lunched=false, dined=false;
+    // Starting from the hotel is not a stop you spend time at, but it IS where
+    // the first journey begins — so cur is set and the first leg is real.
+    if(hotel){
+      cur=hotel;
+      stops.push({p:hotel,from:t,to:t,kind:'hotel',hop:null,
+        why:'The day starts from where you are staying'});
+    }
+    anchors.sort((a,b)=>{
+      const av=a.fx?a.fx[0]:(a.pr===1?a.o[0]:a.o[0]+240);
+      const bv=b.fx?b.fx[0]:(b.pr===1?b.o[0]:b.o[0]+240);
+      return av-bv;});
+
+    const place=(p,why,kind,forceT)=>{
+      const tr=cur?travel(cur,p):0, sl=cur?cfg.slack:0;
+      let arr=forceT!=null?forceT:t+tr+sl;
+      if(forceT!=null && forceT<t+tr) return false;
+      if(arr<p.o[0]) arr=p.o[0];
+      if(arr+p.d>p.o[1]) return false;
+      if(arr>cfg.end) return false;
+      stops.push({p,from:arr,to:arr+p.d,why,kind,hop:cur?hop(cur,p):null});
+      t=arr+p.d; cur=p; used.add(p.c); return true;
+    };
+    const mealNear=(win)=>{
+      const c=P.filter(p=>p.meal&&!used.has(p.c)&&openAt(p,win));
+      if(!c.length) return null;
+      c.sort((a,b)=>travel(cur,a)-travel(cur,b)); return c[0];
+    };
+
+    for(const A of anchors){
+      if(!lunched && t>=T(12,15) && (A.fx?A.fx[0]:t)>=T(12,45)){
+        const m=mealNear(Math.max(t+15,T(12,30)));
+        if(m&&place(m,'Lunch — the nearest place to where you already are','meal')) lunched=true;
+      }
+      if(A.fx){
+        let guard=0, slot=null;
+        while(guard++<9){
+          const need=t+(cur?travel(cur,A):0);
+          slot=A.fx.find(f=>f>=need);
+          if(slot==null) break;
+          if(slot-need<=80) break;
+          if(!dined && need>=T(17,45)){
+            const m=mealNear(t+15);
+            if(m&&place(m,`Dinner before ${A.n}`,'meal')){dined=true;continue;}}
+          if(!lunched && need>=T(12,15) && t<=T(14,30)){
+            const m=mealNear(t+15);
+            if(m&&place(m,'Lunch nearby','meal')){lunched=true;continue;}}
+          const f=pick(cur,t,themes,used,slot,cfg);
+          if(!f||stops.length>=cfg.stops||!place(f,reason(f,cur,themes),'fill')) break;
+        }
+        const need=t+(cur?travel(cur,A):0);
+        const s=A.fx.find(f=>f>=need);
+        if(s!=null){
+          if(s-need>90) stops.push({p:{n:'Free time',a:cur?cur.a:'',o:[0,1440],d:s-need},
+            from:t,to:s-(cur?travel(cur,A):0),kind:'free',hop:null,
+            why:`Nothing left nearby worth adding before ${A.n}. Rest, or stay in ${cur?cur.a:'the area'} and browse.`});
+          place(A,`You chose this. It runs at ${fmt(s)} — the rest of the day is arranged around it`,'anchor',s);
+        } else notes.push(`${A.n}: the last showing is ${fmt(A.fx[A.fx.length-1])} and the day cannot reach it in time.`);
+      }else{
+        if(!dined && t>=T(18)){
+          const m=mealNear(t+15);
+          if(m&&place(m,`Dinner before ${A.n}`,'meal')) dined=true;}
+        place(A,'You chose this — everything else today was arranged around it','anchor');
+      }
+    }
+
+    let guard=0;
+    while(stops.length<cfg.stops && t<cfg.end && guard++<14){
+      if(!lunched && t>=T(12,15) && t<=T(14,30)){
+        const m=mealNear(t+15);
+        if(m&&place(m,'Lunch — nearest to your last stop','meal')){lunched=true;continue;}}
+      if(!dined && t>=T(18) && t<=T(20,30)){
+        const m=mealNear(t+15);
+        if(m&&place(m,'Dinner nearby','meal')){dined=true;continue;}}
+      const f=pick(cur,t,themes,used,cfg.end,cfg);
+      if(!f||!place(f,reason(f,cur,themes),'fill')) break;
+    }
+    if(hotel && stops.length>1){
+      const back=travel(cur,hotel);
+      stops.push({p:hotel,from:t+back,to:t+back,kind:'hotel',hop:hop(cur,hotel),
+        why:'Back to your hotel'});
+    }
+    out.push({day:dy,stops});
+  }
+  const unplaced=must.filter(m=>!out.some(d=>d.stops.some(s=>s.p.c===m.c)));
+  return {out,unplaced,notes};
+}
+
+function reason(f,cur,themes){
+  if(cur&&f.a===cur.a) return `Same area as ${cur.n}, so no travel is wasted`;
+  const th=f.th.filter(x=>themes.includes(x))[0];
+  const label={adventure:'the adventurous',relaxed:'the relaxed',luxury:'the luxury',
+    shopping:'the shopping',culture:'the culture',food:'the food'}[th];
+  return th?`Picked for ${label} side of your trip — ${travel(cur,f)} min away`
+           :`Nearest headline sight that is still open — ${travel(cur,f)} min away`;
+}
+
+function pick(cur,t,themes,used,limit,cfg){
+  const start=t+(cur?cfg.slack:0);
+  const c=P.filter(p=>!used.has(p.c)&&!p.meal&&!p.fx)
+    .filter(p=>{const arr=Math.max(start+travel(cur,p),p.o[0]);
+                return arr+p.d<=p.o[1] && arr+p.d<=limit;});
+  if(!c.length) return null;
+  c.forEach(p=>{
+    let s=0; const th=p.th.filter(x=>themes.includes(x)).length;
+    s+=th*30; if(themes.length&&!th) s-=22;
+    if(p.pr===0) s+=16;
+    if(cur&&p.a===cur.a) s+=34;
+    s-=travel(cur,p)*0.9;
+    if(p.o[1]-p.o[0]<300) s+=10;
+    p._s=s;});
+  c.sort((a,b)=>b._s-a._s); return c[0];
+}
+
+/* ---------- the day, drawn on the map ----------
+   Two jobs, so two views. The main map zooms to the day's own cluster, close
+   enough to see the shape of the route and read the place names. The inset in
+   the corner shows the whole island with a box round that area, so you can
+   still tell at a glance whether the day is in town, up in the park, or a
+   long way out — which is what tells you how far it is from where you sleep.
+   The backdrop is the Tonle Sap, the West Baray and the river: Siem Reap is
+   flat plain with no coastline to recognise, so those are the only shapes
+   that orient you at all. */
+function dayMap(stops){
+  const pts=stops.filter(s=>s.p&&s.p.lat&&s.kind!=='hotel');
+  const home=stops.find(s=>s.kind==='hotel');
+  if(pts.length<2) return '';
+  const W=620, H=340;
+
+  // zoom to the cluster, but never closer than ~2.5 km or a tight day
+  // would render at street level with no context at all
+  const cLat=pts.reduce((a,s)=>a+s.p.lat,0)/pts.length;
+  const cLng=pts.reduce((a,s)=>a+s.p.lng,0)/pts.length;
+  const homeNear = home && km({lat:cLat,lng:cLng},home.p) < 6;
+  const all=homeNear?pts.concat([home]):pts;
+  const lats=all.map(s=>s.p.lat), lngs=all.map(s=>s.p.lng);
+  let w=Math.min(...lngs), e=Math.max(...lngs),
+      s0=Math.min(...lats), n=Math.max(...lats);
+  const padX=Math.max((e-w)*0.35,0.011), padY=Math.max((n-s0)*0.35,0.007);
+  w-=padX; e+=padX; s0-=padY; n+=padY;
+  // hold the frame's aspect so the coastline is not stretched
+  const aspect=W/H;
+  const fit=()=>{const cw=e-w, ch=n-s0;
+    if(cw/ch<aspect){const m=(ch*aspect-cw)/2;w-=m;e+=m;}
+    else{const m=(cw/aspect-ch)/2;s0-=m;n+=m;}};
+  fit();
+  // Reserve the bottom-left corner for the locator inset by growing the frame
+  // that way, so no pin can ever land underneath it. Moving the inset around
+  // just moved which pin it covered.
+  w-=(e-w)*((152+20)/W);
+  s0-=(n-s0)*((92+20)/H);
+  fit();
+
+  const px=l=>((l-w)/(e-w))*W, py=l=>H-((l-s0)/(n-s0))*H;
+  const feat=(proj_x,proj_y)=>MAP.map(f=>{
+    const d=f.rings.map(r=>'M'+r.map(([x,y])=>proj_x(x).toFixed(1)+','+proj_y(y).toFixed(1)).join('L')
+            +(f.kind==='river'?'':'Z')).join(' ');
+    return f.kind==='river'
+      ? `<path d="${d}" fill="none" stroke="#BFD8E8" stroke-width="2.6" stroke-linecap="round"/>`
+      : `<path d="${d}" fill="#D8E8F2" stroke="#C2D9E6" stroke-width="1"/>`;
+  }).join('');
+  const land=feat(px,py);
+  const seq=homeNear?[home].concat(pts).concat([home]):pts;
+  const route=seq.map((p,i)=>(i?'L':'M')+px(p.p.lng).toFixed(1)+','+py(p.p.lat).toFixed(1)).join('');
+  const homePin=homeNear?`<g><circle cx="${px(home.p.lng).toFixed(1)}" cy="${py(home.p.lat).toFixed(1)}" r="11"
+      fill="#141311" stroke="#fff" stroke-width="2.4"/>
+    <text x="${px(home.p.lng).toFixed(1)}" y="${(py(home.p.lat)+4).toFixed(1)}" text-anchor="middle"
+      font-size="11">🏠</text></g>`:'';
+
+  const xy=pts.map(st=>[px(st.p.lng),py(st.p.lat)]);
+  let tight=false;
+  for(let i=0;i<xy.length&&!tight;i++)
+    for(let j=i+1;j<xy.length;j++)
+      if(Math.hypot(xy[i][0]-xy[j][0],xy[i][1]-xy[j][1])<46){tight=true;break;}
+  const placed=[];
+  const dots=pts.map((st,i)=>{
+    const [x,y]=xy[i];
+    const col=st.kind==='anchor'?'#1D4ED8':st.kind==='meal'?'#166534':'#9A3412';
+    const pin=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="${col}" stroke="#fff" stroke-width="2.4"/>
+      <text x="${x.toFixed(1)}" y="${(y+3.8).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">${i+1}</text>`;
+    if(tight) return `<g>${pin}</g>`;
+    const right=x<W-150;
+    let ly=y+4;
+    while(placed.some(q=>Math.abs(q.x-x)<120 && Math.abs(q.y-ly)<12)) ly+=12;
+    placed.push({x,y:ly});
+    const nm=st.p.n.length>24?st.p.n.slice(0,23)+'…':st.p.n;
+    return `<g>${pin}<text x="${(right?x+14:x-14).toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${right?'start':'end'}"
+        font-size="11.5" fill="#3D382E" style="paint-order:stroke;stroke:#fff;stroke-width:3.4px">${nm}</text></g>`;}).join('');
+
+  // locator inset — whole island, with a box round the area above
+  // no precomputed bounds in this shape — derive them from the features
+  const allpts=MAP.flatMap(f=>f.rings.flat());
+  const B=[Math.min(...allpts.map(p=>p[0])), Math.min(...allpts.map(p=>p[1])),
+           Math.max(...allpts.map(p=>p[0])), Math.max(...allpts.map(p=>p[1]))];
+  const IW=152, IH=92;
+  const ix=l=>((l-B.w)/(B.e-B.w))*IW, iy=l=>IH-((l-B.s)/(B.n-B.s))*IH;
+  const iland=feat(ix,iy);
+  const bx=ix(w), by=iy(n), bw=Math.max(7,ix(e)-ix(w)), bh=Math.max(6,iy(s0)-iy(n));
+  const inset=`<g transform="translate(10,${H-IH-10})">
+    <rect width="${IW}" height="${IH}" fill="#F4F1E8" stroke="#C7BEAA" stroke-width="1" rx="4"/>
+    ${iland}
+    <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}"
+      fill="#9A3412" fill-opacity=".18" stroke="#9A3412" stroke-width="1.4" rx="2"/>
+  </g>`;
+
+  const areas=[...new Set(pts.map(p=>p.p.a))];
+  return `<svg class="map" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+    <rect width="${W}" height="${H}" fill="#F4F1E8"/>
+    ${land}
+    <path d="${route}" fill="none" stroke="#9A3412" stroke-width="2.1"
+      stroke-dasharray="5 5" stroke-linejoin="round" opacity=".9"/>
+    ${homePin}${dots}
+    <text x="13" y="22" font-size="12.5" font-weight="700" fill="#7F2A0F"
+      style="paint-order:stroke;stroke:#fff;stroke-width:3.5px">${areas.join(' · ')}</text>
+    ${inset}
+  </svg>`;
+}
+
+/* ---------------- UI ---------------- */
+const $=s=>document.querySelector(s);
+let themes=[], musts=[], showCmp=false, built=false;
+
+$('#themes').innerHTML=THEMES.map(([k,l])=>`<div class="chip" data-th="${k}">${l}</div>`).join('');
+$('#themes').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;
+  c.classList.toggle('on');const k=c.dataset.th;
+  themes.includes(k)?themes=themes.filter(x=>x!==k):themes.push(k);
+  if(built) render();};
+
+const CATALOGUE=[
+ ['Guided tours — the things to book first',
+  ['tour-sunrise-half','tour-sunrise-tickets','tour-small-circuit','tour-grand-circuit',
+   'tour-banteay-kulen','tour-koh-ker-beng','tour-tonle-sap','tour-kompong-khleang']],
+ ['The main temples',
+  ['angkor-wat','bayon','ta-prohm','angkor-thom','preah-khan','banteay-srei']],
+ ['Sunset, and the quieter temples',
+  ['phnom-bakheng','pre-rup','neak-pean','ta-som','east-mebon','ta-nei']],
+ ['Further out — jungle temples and the mountain',
+  ['beng-mealea','koh-ker','kbal-spean','phnom-kulen','kulen-waterfall','landmine-museum']],
+ ['Doing something other than temples',
+  ['tour-zipline','tour-balloon','tour-quad-sunset','tour-countryside-bike',
+   'tour-cooking','tour-street-food','spa-massage']],
+ ['The town — markets, museums and evenings',
+  ['phare-circus','angkor-museum','old-market','pub-street','art-center-market',
+   'made-in-cambodia','kandal-village','apopo','artisans-angkor','war-museum',
+   'wat-preah-prom-rath','riverside-walk','wat-damnak','wat-bo','nom-banh-chok']],
+];
+const AREAS=['Siem Reap town','Angkor','Further out','Tonle Sap'];
+let showAll=false;
+function card(p){
+  const e=ENRICH[p.c]||{};
+  const img=e.photo?`style="background-image:url('${e.photo}')"`:'';
+  return `<div class="pc${musts.includes(p.c)?' on':''}" data-c="${p.c}">
+    <div class="ph${e.photo?'':' none'}" ${img}>${e.photo?'':'<span>no photo</span>'}
+      <span class="pz">${p.price}</span><span class="tick">✓</span></div>
+    <div class="bd"><div class="t">${p.n}</div>
+    <div class="w">${p.why||e.pdesc||e.desc||''}</div></div></div>`;
+}
+function renderExps(){
+  const byCode=Object.fromEntries(P.map(p=>[p.c,p]));
+  const picked=new Set(CATALOGUE.flatMap(([,cs])=>cs));
+  let html=CATALOGUE.map(([label,cs])=>
+    `<div class="areahead">${label}</div><div class="grid">`+
+    cs.map(c=>byCode[c]).filter(Boolean).map(card).join('')+`</div>`).join('');
+  if(showAll){
+    const rest=P.filter(p=>!p.meal&&!picked.has(p.c));
+    const areas=[...new Set(rest.map(p=>p.a))];
+    html+=areas.map(a=>`<div class="areahead">${a} — also here</div><div class="grid">`+
+      rest.filter(p=>p.a===a).map(card).join('')+`</div>`).join('');
+  }
+  $('#exps').innerHTML=html+
+    `<div style="margin-top:16px"><button class="ghost" id="more">${showAll
+      ? 'Show only the headline attractions'
+      : `Show everything else too (${P.filter(p=>!p.meal&&!picked.has(p.c)).length} more)`}</button></div>`;
+  $('#more').onclick=()=>{showAll=!showAll;renderExps();};
+}
+renderExps();
+$('#exps').onclick=e=>{const c=e.target.closest('.pc');if(!c)return;
+  c.classList.toggle('on');const k=c.dataset.c;
+  musts.includes(k)?musts=musts.filter(x=>x!==k):musts.push(k);
+  $('#count').textContent=musts.length?`${musts.length} selected`:'';
+  if(built) render();};
+
+$('#hotel').innerHTML=HOTELS.map(h=>`<option value="${h[0]}">${h[1]}</option>`).join('');
+$('#hotel').onchange=()=>{if(built) render();};
+$('#pace').onchange=()=>{if(built) render();};
+$('#nights').onchange=()=>{if(built) render();};
+$('#cmp').onclick=()=>{showCmp=!showCmp;$('#cmp').classList.toggle('on',showCmp);if(built)render();};
+$('#build').onclick=()=>{built=true;render();};
+
+function render(){
+  const nights=+$('#nights').value, pace=$('#pace').value;
+  const startD=new Date($('#start').value+'T00:00:00');
+  if(!musts.length){$('#out').innerHTML=`<div class="warn"><b>Pick at least one must-have.</b>
+    The whole idea is that the itinerary is built around what you would book first — without one there is nothing to build around.</div>`;return;}
+  const hk=$('#hotel').value;
+  const hrow=HOTELS.find(x=>x[0]===hk);
+  const hotel=hrow&&hrow[0]?{c:'__hotel',n:'Your hotel — '+hrow[1],a:hrow[1],
+                       lat:hrow[2],lng:hrow[3],d:0,th:[],price:'',o:[0,1440]}:null;
+  const {out,unplaced,notes}=plan(nights,themes,musts,pace,hotel);
+
+  let h='';
+  if(unplaced.length) h+=`<div class="warn"><b>${unplaced.length} must-have${unplaced.length>1?'s':''} would not fit:</b> `+
+    unplaced.map(u=>u.n).join(', ')+`. At this pace ${nights} night${nights>1?'s':''} is not enough — add a night, loosen the pace, or drop one.</div>`;
+  else h+=`<div class="ok">All ${musts.length} must-have${musts.length>1?'s':''} placed. Everything else was chosen to sit near them. <b>Change the pace above and this redraws.</b></div>`;
+  notes.forEach(n=>h+=`<div class="warn">${n}</div>`);
+
+  const gen=out.map(d=>{
+    const dt=new Date(startD); dt.setDate(dt.getDate()+d.day);
+    const areas=[...new Set(d.stops.filter(s=>s.p.a).map(s=>s.p.a))];
+    let last='', body='';
+    d.stops.forEach(s=>{
+      if(s.kind!=='hotel'){
+        const b=band(s.from);
+        if(b!==last){body+=`<div class="band">${b}</div>`;last=b;}
+      }
+      if(s.hop) body+=`<div class="hop">${s.hop.icon} <b>${s.hop.how}</b> · about ${s.hop.mins} min</div>`;
+      const e=ENRICH[s.p.c]||{};
+      const th=e.photo?`style="background-image:url('${e.photo}')"`:'';
+      if(s.kind==='hotel'){
+        if(s.hop) body+=`<div class="hop">${s.hop.icon} <b>${s.hop.how}</b> · about ${s.hop.mins} min</div>`;
+        body+=`<div class="st home"><div class="thumb hm">🏠</div><div>
+          <div class="nm">${s.p.n}</div><div class="why">${s.why}</div></div>
+          <div class="meta"><div class="md">${s.why.startsWith('Back')?'end of day':'start'}</div></div></div>`;
+        return;
+      }
+      const free = s.kind==='free', gap = s.to-s.from;
+      const when = free ? '' : (s.p.fx
+            ? `<small>show at</small>${exact12(s.from)}`
+            : `<small>around</small>${approx(s.from)}`);
+      const dur  = free
+            ? (gap>=90?`${Math.round(gap/30)/2} hrs free`:`${gap} mins free`)
+            : spend(s.p.d);
+      const cost = free||!s.p.price ? ''
+            : `<div class="mc ${/free/i.test(s.p.price)?'free':'paid'}">${s.p.price}</div>`;
+      body+=`<div class="st"><div class="thumb" ${th}></div><div>
+        <div class="nm"><span class="pinno">${(d.stops.filter(x=>x.p&&x.p.lat&&x.kind!=='hotel').indexOf(s))+1}</span>${s.p.n}`+
+        (s.kind==='anchor'?'<span class="tag t-anchor">anchor</span>':'')+
+        (s.p.fx?'<span class="tag t-fixed">fixed</span>':'')+
+        (s.kind==='meal'?'<span class="tag t-meal">meal</span>':'')+
+        `</div>`+
+        (s.p.why||e.pdesc||e.desc?`<div class="ds">${s.p.why||e.pdesc||e.desc}</div>`:'')+
+        (e.ptip?`<div class="tip">💡 ${e.ptip}</div>`:'')+
+        `<div class="why">${s.why}</div>`+
+        (s.p.tip?`<div class="tip">${s.p.tip}</div>`:'')+
+        (e.url?`<a class="src" href="${e.url}" target="_blank">Wikipedia</a>`:'')+
+        `</div>
+        <div class="meta">${when?`<div class="mt${s.p.fx?' fx':''}">${when}</div>`:''}
+          <div class="md">${dur}</div>${cost}</div></div>`;});
+    return `<div class="day"><h3>Day ${d.day+1} — ${dt.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</h3>
+      <div class="dmeta">${areas.join(' · ')} — ${d.stops.filter(s=>s.kind!=='free'&&s.kind!=='hotel').length} stops</div>
+      ${dayMap(d.stops)}${body}</div>`;
+  }).join('');
+
+  const mine=MINE.slice(0,nights).map(m=>
+    `<div class="day mine"><h3>${m.d}</h3><div class="dmeta">from your sheet</div>`+
+    m.s.map(x=>`<div class="st"><div class="tm">${x[0]}</div><div class="nm">${x[1]}</div></div>`).join('')+`</div>`).join('');
+
+  $('#out').innerHTML=h+(showCmp
+    ? `<div class="cols cmp"><div><p class="panel-h">Generated</p>${gen}</div>
+       <div><p class="panel-h">Yours, from the sheet</p>${mine}</div></div>`
+    : `<div class="cols">${gen}</div>`);
+}
+</script>
+</div></body></html>
