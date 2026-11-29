@@ -586,17 +586,36 @@ function dayMap(stops){
   pts.forEach((st,i)=>{
     const prev=i?pts[i-1]:null;
     const apart=prev?travel(prev.p,st.p):999;
-    if(!g||apart>12){g=[];groups.push(g);}
-    g.push(xy[i]);
+    if(!g||apart>12){g={xy:[],stops:[]};groups.push(g);}
+    g.xy.push(xy[i]); g.stops.push(st);
   });
-  const halos=groups.map((ps,gi)=>{
+  // The halo on its own says "these belong together" but not WHERE. Naming
+  // the group is what lets someone relate it to the city — exact size and
+  // line length do not matter, understanding which cluster is which does.
+  const halos=groups.map((grp,gi)=>{
+    const ps=grp.xy;
     const cx=ps.reduce((a,p)=>a+p[0],0)/ps.length;
     const cy=ps.reduce((a,p)=>a+p[1],0)/ps.length;
     const spread=Math.max(...ps.map(p=>Math.hypot(p[0]-cx,p[1]-cy)));
-    // capped: a halo is a hint that these belong together, not a region
-    const r=Math.min(spread+15, 62);
+    const r=Math.min(spread+18, 68);
+    // the commonest area name in the group
+    // Name the cluster after the thing in it you would actually recognise —
+    // the longest stop. Three halos all labelled "ANGKOR" told the reader
+    // nothing; "ANGKOR WAT", "TA PROHM", "PRE RUP" tells them where each one
+    // is. The area name belongs in the day's subtitle, once.
+    const lead=grp.stops.slice().sort((a,b)=>(b.p.d||0)-(a.p.d||0))[0];
+    let label=lead.p.n.replace(/ \(.*$/,'').replace(/ —.*$/,'');
+    if(label.length>20) label=label.slice(0,19)+'\u2026';
+    if(grp.stops.length>1) label+=' +'+(grp.stops.length-1);
+    const ly=cy-r-7;
+    const flip=ly<16;                      // keep it inside the frame
     return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" `
-         + `fill="${TINT[gi%4]}" opacity="0.14"/>`;
+         + `fill="${TINT[gi%4]}" opacity="0.14"/>`
+         + `<text x="${cx.toFixed(1)}" y="${(flip?cy+r+15:ly).toFixed(1)}" `
+         + `text-anchor="middle" font-size="10.5" font-weight="700" `
+         + `letter-spacing=".6" fill="${TINT[gi%4]}" `
+         + `style="paint-order:stroke;stroke:#F4F1E8;stroke-width:3.5px">`
+         + `${label.toUpperCase()}</text>`;
   }).join('');
   let tight=false;
   for(let i=0;i<xy.length&&!tight;i++)
